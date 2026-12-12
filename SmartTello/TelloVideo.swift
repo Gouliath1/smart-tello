@@ -35,8 +35,6 @@ final class TelloVideo: ObservableObject {
     let view = VideoView()
     private let renderer: AVSampleBufferVideoRenderer
     private let queue = DispatchQueue(label: "tello.video")
-    private var listener: NWListener?
-    private var connection: NWConnection?
     private var statsTimer: DispatchSourceTimer?
 
     // Everything below is only touched on `queue`.
@@ -80,30 +78,70 @@ final class TelloVideo: ObservableObject {
         startStats()
     }
 
-    /// Rebuilds the UDP listener (after a Wi-Fi change the old one can go stale).
+    /// Rebuilds the UDP socket (after a Wi-Fi change the old one can go stale).
     func restart() {
         queue.async {
-            self.listener?.cancel()
-            self.listener = nil
-            self.connection?.cancel()
-            self.connection = nil
+            self.closeSocket()
             self.queue.asyncAfter(deadline: .now() + 0.3) { self.startListener() }
         }
     }
 
+    private var sock: Int32 = -1
+    private var maxLagMs = 0  // longest wait between a datagram arriving and being processed
+
+    private func closeSocket() {
+        if sock >= 0 { shutdown(sock, SHUT_RDWR); close(sock); sock = -1 }  // ends the read loop
+        buf.removeAll()
+        seenIDR = false
+    }
+
+    /// Plain BSD socket with a big receive buffer, read on its own thread. The kernel keeps datagrams
+    /// while the app is busy, so a stall can't drop video packets.
     private func startListener() {
-        guard listener == nil else { return }
-        do {
-            let params = NWParameters.udp
-            params.requiredInterfaceType = .wifi
-            let l = try NWListener(using: params, on: 11111)
-            l.newConnectionHandler = { [weak self] c in self?.accept(c) }
-            l.stateUpdateHandler = { state in FileLog.shared.log("video", "listener \(state)") }
-            l.start(queue: queue)
-            listener = l
-        } catch {
-            FileLog.shared.log("video", "listener failed: \(error)")
+        guard sock < 0 else { return }
+        let fd = socket(AF_INET, SOCK_DGRAM, 0)
+        guard fd >= 0 else { FileLog.shared.log("video", "socket failed: \(errno)"); return }
+        var on: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, socklen_t(MemoryLayout<Int32>.size))
+        var size: Int32 = 4 * 1024 * 1024
+        setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &size, socklen_t(MemoryLayout<Int32>.size))
+        var got: Int32 = 0
+        var len = socklen_t(MemoryLayout<Int32>.size)
+        getsockopt(fd, SOL_SOCKET, SO_RCVBUF, &got, &len)
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_port = UInt16(11111).bigEndian
+        addr.sin_addr.s_addr = INADDR_ANY
+        let bound = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
+        guard bound == 0 else {
+            FileLog.shared.log("video", "bind 11111 failed: \(errno)")
+            close(fd)
+            return
+        }
+        sock = fd
+        FileLog.shared.log("video", "socket ready on 11111, receive buffer \(got) bytes")
+        let thread = Thread { [weak self] in
+            var chunk = [UInt8](repeating: 0, count: 2048)
+            while true {
+                let n = recv(fd, &chunk, chunk.count, 0)
+                if n < 0 { if errno == EINTR { continue }; break }
+                if n == 0 { continue }
+                let data = Data(chunk[0..<n])
+                let at = Date()
+                guard let self else { break }
+                self.queue.async {
+                    self.maxLagMs = max(self.maxLagMs, Int(Date().timeIntervalSince(at) * 1000))
+                    self.feed(data)
+                }
+            }
+            FileLog.shared.log("video", "read loop ended")
+        }
+        thread.name = "tello.video.recv"
+        thread.qualityOfService = .userInteractive
+        thread.start()
     }
 
     private func startStats() {
@@ -114,38 +152,14 @@ final class TelloVideo: ObservableObject {
             guard let self else { return }
             let fps = self.frames / 2
             if self.packets > 0 || self.totalPackets > 0 {
-                FileLog.shared.log("video", "fps=\(fps) packets=\(self.packets) dropped=\(self.dropped) slices=\(self.nalsIn) waitingKeyframe=\(self.skippedWaiting) noFormat=\(self.skippedNoFormat) badSample=\(self.sampleFailed) decodeErrors=\(self.decodeErrors.reset()) maxGap=\(self.maxGapMs)ms")
+                FileLog.shared.log("video", "fps=\(fps) packets=\(self.packets) dropped=\(self.dropped) slices=\(self.nalsIn) waitingKeyframe=\(self.skippedWaiting) noFormat=\(self.skippedNoFormat) badSample=\(self.sampleFailed) decodeErrors=\(self.decodeErrors.reset()) maxGap=\(self.maxGapMs)ms lag=\(self.maxLagMs)ms")
             }
             DispatchQueue.main.async { self.hasVideo = fps > 0 }
             self.packets = 0; self.frames = 0; self.dropped = 0
-            self.nalsIn = 0; self.skippedWaiting = 0; self.skippedNoFormat = 0; self.sampleFailed = 0; self.maxGapMs = 0
+            self.nalsIn = 0; self.skippedWaiting = 0; self.skippedNoFormat = 0; self.sampleFailed = 0; self.maxGapMs = 0; self.maxLagMs = 0
         }
         timer.resume()
         statsTimer = timer
-    }
-
-    // MARK: Network
-
-    private func accept(_ c: NWConnection) {
-        FileLog.shared.log("video", "stream from \(c.endpoint)")
-        connection?.cancel()
-        connection = c
-        buf.removeAll()
-        seenIDR = false
-        c.start(queue: queue)
-        receive(c)
-    }
-
-    private func receive(_ c: NWConnection) {
-        c.receiveMessage { [weak self] data, _, _, error in
-            guard let self else { return }
-            if let data { self.feed(data) }
-            if error == nil {
-                self.receive(c)
-            } else {
-                FileLog.shared.log("video", "receive error: \(error!)")
-            }
-        }
     }
 
     private func feed(_ data: Data) {
