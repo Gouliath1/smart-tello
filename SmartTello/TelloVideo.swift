@@ -54,6 +54,7 @@ final class TelloVideo: ObservableObject {
     private var skippedWaiting = 0  // slices ignored while waiting for a keyframe
     private var skippedNoFormat = 0
     private var sampleFailed = 0
+    private let decodeErrors = ManagedAtomicCounter()  // frames the decoder reported as damaged
     private var maxGapMs = 0        // longest wait between two slices
     private var lastSliceAt: Date?
 
@@ -113,7 +114,7 @@ final class TelloVideo: ObservableObject {
             guard let self else { return }
             let fps = self.frames / 2
             if self.packets > 0 || self.totalPackets > 0 {
-                FileLog.shared.log("video", "fps=\(fps) packets=\(self.packets) dropped=\(self.dropped) slices=\(self.nalsIn) waitingKeyframe=\(self.skippedWaiting) noFormat=\(self.skippedNoFormat) badSample=\(self.sampleFailed) maxGap=\(self.maxGapMs)ms")
+                FileLog.shared.log("video", "fps=\(fps) packets=\(self.packets) dropped=\(self.dropped) slices=\(self.nalsIn) waitingKeyframe=\(self.skippedWaiting) noFormat=\(self.skippedNoFormat) badSample=\(self.sampleFailed) decodeErrors=\(self.decodeErrors.reset()) maxGap=\(self.maxGapMs)ms")
             }
             DispatchQueue.main.async { self.hasVideo = fps > 0 }
             self.packets = 0; self.frames = 0; self.dropped = 0
@@ -300,7 +301,9 @@ final class TelloVideo: ObservableObject {
         }
         guard let vtSession else { return }
         VTDecompressionSessionDecodeFrame(vtSession, sampleBuffer: sample, flags: [], infoFlagsOut: nil) { [weak self] status, _, image, _, _ in
-            guard status == noErr, let image, let self else { return }
+            guard let self else { return }
+            if status != noErr { self.decodeErrors.increment(); return }
+            guard let image else { return }
             self.latestLock.lock()
             self.latest = image
             if key { self.latestKey = (image, Date()) }
@@ -393,4 +396,13 @@ final class TelloVideo: ObservableObject {
         }
         if input.isReadyForMoreMediaData { input.append(sample) }
     }
+}
+
+/// Tiny thread-safe counter (the decoder reports on its own thread).
+final class ManagedAtomicCounter {
+    private var value = 0
+    private let lock = NSLock()
+    func increment() { lock.lock(); value += 1; lock.unlock() }
+    /// Returns the count and starts again from zero.
+    func reset() -> Int { lock.lock(); defer { lock.unlock() }; let v = value; value = 0; return v }
 }

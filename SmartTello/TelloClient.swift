@@ -26,14 +26,6 @@ final class TelloClient: ObservableObject {
     @Published private(set) var log: [LogLine] = []
     @Published private(set) var cameraOn = true
     /// Experimental: after Emergency, restart the blades near the floor so the drone lands softer.
-    /// Video bitrate for the Tello: 5 = 5 Mbps (sharpest), 3 = 3 Mbps, 0 = let the drone choose.
-    @Published var videoBitrate: Int = UserDefaults.standard.object(forKey: "videoBitrate") as? Int ?? 5 {
-        didSet {
-            UserDefaults.standard.set(videoBitrate, forKey: "videoBitrate")
-            if connected && cameraOn { Task { _ = await request("setbitrate \(videoBitrate)", timeout: 2) } }  // applies live
-        }
-    }
-
     @Published var softEmergency: Bool = UserDefaults.standard.bool(forKey: "softEmergency") {
         didSet { UserDefaults.standard.set(softEmergency, forKey: "softEmergency") }
     }
@@ -161,7 +153,7 @@ final class TelloClient: ObservableObject {
                         }
                         self.missed = 0
                         self.needsInit = false
-                        if self.cameraOn { _ = await self.startStream() }
+                        if self.cameraOn { _ = await self.request("streamon", timeout: 3) }
                     }
                     let r = await self.request("battery?", timeout: 3)
                     let ok = r != "timeout"
@@ -541,20 +533,10 @@ final class TelloClient: ObservableObject {
         }
     }
 
-    /// Asks for the picture quality chosen in Settings (960x720, 30 fps, bitrate), then starts the stream.
-    /// Older firmware may refuse a setting; that is only logged, the stream still starts.
-    private func startStream() async -> String {
-        for cmd in ["setresolution high", "setfps high", "setbitrate \(videoBitrate)"] {
-            let r = await request(cmd, timeout: 2)
-            if r != "ok" { FileLog.shared.log("video", "\(cmd) -> \(r)") }
-        }
-        return await request("streamon", timeout: 3)
-    }
-
     func setCamera(_ on: Bool) {
         cameraOn = on
         Task {
-            let reply = on ? await startStream() : await request("streamoff", timeout: 3)
+            let reply = await request(on ? "streamon" : "streamoff", timeout: 3)
             addLog("camera \(on ? "on" : "off"): \(reply)", reply == "ok" ? .sent : .error)
         }
     }

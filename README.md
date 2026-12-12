@@ -8,7 +8,6 @@ Native iPhone app to fly a DJI/Ryze Tello with joysticks, offline voice commands
 - **Voice:** on-device speech recognition, so it works on the Tello's Wi-Fi with no internet. English and French.
 - **Live video:** H.264 from the drone. Turn the phone sideways for a console-style layout.
 - **Photo and video:** a shutter key and a record key on the picture (or say "take a photo", "start recording", "stop recording"). Photos are decoded from the live stream; video is the drone's H.264 saved as MP4 without re-encoding. Both go to your Photos library.
-- **Video quality:** Settings has Max (5 Mbps), Balanced (3 Mbps) and Auto.
 - **Full-screen video:** in landscape, a toggle puts the picture behind the controls.
 - **Pocket Pilot UI:** a handheld-controller look with rubber thumbsticks, physical keys, a speed fader, a flight timer, an altitude ladder, and Liftoff / Landed pop-ups. Design mockups are in `design/`.
 - **Safety:** Emergency cuts the motors on touch. An experimental soft emergency tries to restart the blades just above the floor.
