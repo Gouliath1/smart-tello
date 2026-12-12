@@ -302,7 +302,7 @@ final class TelloVideo: ObservableObject {
         guard let vtSession else { return }
         VTDecompressionSessionDecodeFrame(vtSession, sampleBuffer: sample, flags: [], infoFlagsOut: nil) { [weak self] status, _, image, _, _ in
             guard let self else { return }
-            if status != noErr { self.decodeErrors.increment(); return }
+            if status != noErr { self.decodeErrors.increment(status); return }
             guard let image else { return }
             self.latestLock.lock()
             self.latest = image
@@ -402,7 +402,14 @@ final class TelloVideo: ObservableObject {
 final class ManagedAtomicCounter {
     private var value = 0
     private let lock = NSLock()
-    func increment() { lock.lock(); value += 1; lock.unlock() }
-    /// Returns the count and starts again from zero.
-    func reset() -> Int { lock.lock(); defer { lock.unlock() }; let v = value; value = 0; return v }
+    private var codes: [Int32: Int] = [:]
+    func increment(_ code: OSStatus) { lock.lock(); value += 1; codes[code, default: 0] += 1; lock.unlock() }
+    /// Returns "count" or "count(code:n,…)" and starts again from zero.
+    func reset() -> String {
+        lock.lock(); defer { lock.unlock() }
+        let v = value
+        let detail = codes.map { "\($0.key):\($0.value)" }.sorted().joined(separator: ",")
+        value = 0; codes = [:]
+        return v == 0 ? "0" : "\(v)(\(detail))"
+    }
 }
