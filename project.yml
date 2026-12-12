@@ -20,7 +20,7 @@ targets:
         CFBundleDisplayName: Smart Tello
         UILaunchScreen: {}
         UIRequiresFullScreen: true
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSMicrophoneUsageDescription: Listens for voice commands to fly the drone.
         NSSpeechRecognitionUsageDescription: Turns your spoken commands into drone commands.
         NSLocalNetworkUsageDescription: Sends flight commands to the Tello drone on its Wi-Fi network.
