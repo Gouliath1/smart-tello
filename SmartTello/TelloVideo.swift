@@ -62,6 +62,9 @@ final class TelloVideo: ObservableObject {
     private var latest: CVPixelBuffer?
     private var latestKey: (buffer: CVPixelBuffer, at: Date)?  // newest keyframe: coded on its own, so no smear from lost packets
     private let latestLock = NSLock()
+    var onNeedKeyframe: (() -> Void)?        // set from the main thread; asks the drone for a fresh keyframe
+    private var lastKeyRequest = Date.distantPast
+    private var keyRequests = 0
     private let ciContext = CIContext()
 
     // Recording: the H.264 samples go to an MP4 as they are, with no re-encoding. Starts at the next keyframe.
@@ -144,6 +147,11 @@ final class TelloVideo: ObservableObject {
         thread.start()
     }
 
+    private func takeKeyRequests() -> Int {
+        latestLock.lock(); defer { latestLock.unlock() }
+        let n = keyRequests; keyRequests = 0; return n
+    }
+
     private func startStats() {
         guard statsTimer == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: queue)
@@ -152,7 +160,7 @@ final class TelloVideo: ObservableObject {
             guard let self else { return }
             let fps = self.frames / 2
             if self.packets > 0 || self.totalPackets > 0 {
-                FileLog.shared.log("video", "fps=\(fps) packets=\(self.packets) dropped=\(self.dropped) slices=\(self.nalsIn) waitingKeyframe=\(self.skippedWaiting) noFormat=\(self.skippedNoFormat) badSample=\(self.sampleFailed) decodeErrors=\(self.decodeErrors.reset()) maxGap=\(self.maxGapMs)ms lag=\(self.maxLagMs)ms")
+                FileLog.shared.log("video", "fps=\(fps) packets=\(self.packets) dropped=\(self.dropped) slices=\(self.nalsIn) waitingKeyframe=\(self.skippedWaiting) noFormat=\(self.skippedNoFormat) badSample=\(self.sampleFailed) decodeErrors=\(self.decodeErrors.reset()) keyReq=\(self.takeKeyRequests()) maxGap=\(self.maxGapMs)ms lag=\(self.maxLagMs)ms")
             }
             DispatchQueue.main.async { self.hasVideo = fps > 0 }
             self.packets = 0; self.frames = 0; self.dropped = 0
@@ -316,13 +324,22 @@ final class TelloVideo: ObservableObject {
         guard let vtSession else { return }
         VTDecompressionSessionDecodeFrame(vtSession, sampleBuffer: sample, flags: [], infoFlagsOut: nil) { [weak self] status, _, image, _, _ in
             guard let self else { return }
-            if status != noErr { self.decodeErrors.increment(status); return }
+            if status != noErr { self.decodeErrors.increment(status); self.requestKeyframeIfDue(); return }
             guard let image else { return }
             self.latestLock.lock()
             self.latest = image
             if key { self.latestKey = (image, Date()) }
             self.latestLock.unlock()
         }
+    }
+
+    /// Damaged frame seen: ask for a keyframe, at most 4 times a second.
+    private func requestKeyframeIfDue() {
+        latestLock.lock()
+        let due = Date().timeIntervalSince(lastKeyRequest) > 0.25
+        if due { lastKeyRequest = Date(); keyRequests += 1 }
+        latestLock.unlock()
+        if due { DispatchQueue.main.async { self.onNeedKeyframe?() } }
     }
 
     /// A recent decoded frame as an image, or nil when there is no video yet.

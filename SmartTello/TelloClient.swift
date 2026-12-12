@@ -187,7 +187,7 @@ final class TelloClient: ObservableObject {
         conn?.receiveMessage { [weak self] data, _, _, error in
             Task { @MainActor in
                 guard let self else { return }
-                if let data, let text = String(data: data, encoding: .utf8) {
+                if let data, data.first != 0xCC, let text = String(data: data, encoding: .utf8) {  // 0xCC = binary packet, not a text reply
                     self.deliver(text.trimmingCharacters(in: .whitespacesAndNewlines))
                 }
                 if error == nil { self.receive() }
@@ -210,6 +210,16 @@ final class TelloClient: ObservableObject {
         if !quiet && cmd != "battery?" { FileLog.shared.log("udp>", cmd) }
         conn?.send(content: Data(cmd.utf8), completion: .contentProcessed { error in
             if let error { FileLog.shared.log("udp>", "send error for \(cmd): \(error)") }
+        })
+    }
+
+    /// Asks the drone for a fresh keyframe (a full picture), so video damage from a lost packet clears in a
+    /// fraction of a second instead of lasting until the drone's next one. This is a packet of the Tello's
+    /// native binary protocol (the "start video" request that other Tello apps resend); the drone's answer is ignored.
+    func requestKeyframe() {
+        let packet: [UInt8] = [0xCC, 0x58, 0x00, 0x7C, 0x60, 0x25, 0x00, 0x00, 0x00, 0x6C, 0x95]
+        conn?.send(content: Data(packet), completion: .contentProcessed { error in
+            if let error { FileLog.shared.log("video", "keyframe request send error: \(error)") }
         })
     }
 

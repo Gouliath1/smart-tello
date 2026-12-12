@@ -170,6 +170,7 @@ struct ContentView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             FileLog.shared.log("app", "launch")
             tello.onReset = { video.restart() }
+            video.onNeedKeyframe = { tello.requestKeyframe() }
             video.start()
             tello.start()
             speech.onIntent = { intent, heard in
