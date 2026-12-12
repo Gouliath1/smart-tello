@@ -6,31 +6,31 @@ extension Color {
     }
 }
 
-/// "Pocket Pilot" (cream): a matte handheld-controller look. Flat colours, crisp edges, keys on a hard lip.
+/// "Pocket Pilot" (gunmetal): a matte handheld-controller look in cool Rebel-cockpit greys. Flat colours, crisp edges, keys on a hard lip.
 /// Every colour carries one meaning: orange = take off, green = land, red = emergency.
 enum Theme {
-    static let body = Color(hex: 0xE8E3D6)
-    static let ink = Color(hex: 0x1E1E1E)
-    static let ink2 = Color(hex: 0x5F5A4E)
-    static let recess = Color(hex: 0xD7D1C1)
-    static let edge = Color(hex: 0xBDB6A3)
-    static let cap = Color(hex: 0xFBF9F3)
-    static let capLip = Color(hex: 0xB9B2A0)
+    static let body = Color(hex: 0xC4C8CC)
+    static let ink = Color(hex: 0x181A1D)
+    static let ink2 = Color(hex: 0x44494F)
+    static let recess = Color(hex: 0xA9AEB3)
+    static let edge = Color(hex: 0x8A9096)
+    static let cap = Color(hex: 0xE9EBED)
+    static let capLip = Color(hex: 0x7E848A)
     static let take = Color(hex: 0xFF5B1F)
     static let takeLip = Color(hex: 0xB53A0B)
     static let land = Color(hex: 0x2FBF71)
     static let landLip = Color(hex: 0x1B7A46)
-    static let ghost = Color(hex: 0xDDD7C8)
-    static let ghostLip = Color(hex: 0xB9B2A0)
-    static let dis = Color(hex: 0xD3CDBC)
-    static let disFg = Color(hex: 0x8F8873)
-    static let disLip = Color(hex: 0xC2BBA8)
+    static let ghost = Color(hex: 0xB0B5BA)
+    static let ghostLip = Color(hex: 0x7E848A)
+    static let dis = Color(hex: 0xB9BDC1)
+    static let disFg = Color(hex: 0x757A80)
+    static let disLip = Color(hex: 0xA2A7AC)
     static let red = Color(hex: 0xE5391F)
     static let redLip = Color(hex: 0x8F1D0B)
     static let redText = Color(hex: 0xB82D16)
     static let ok = Color(hex: 0x14803F)
     static let live = Color(hex: 0x35D07F)
-    static let bezel = Color(hex: 0x101010)
+    static let bezel = Color(hex: 0x15171A)
 }
 
 extension View {
@@ -367,12 +367,21 @@ struct ContentView: View {
         }
     }
 
+    /// The live line shows words still being heard. Once they became a command, the command row says it all.
+    private var showLiveLine: Bool {
+        guard speech.listening else { return false }
+        guard let last = tello.actions.first else { return true }
+        let live = speech.liveText.trimmingCharacters(in: .whitespaces).lowercased()
+        if live.isEmpty { return false }  // the last command row stays on screen instead of a prompt
+        return live != (last.heard ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+    }
+
     /// Live transcript while listening, and always the last command with the drone's answer.
     @ViewBuilder private var caption: some View {
         let last = tello.actions.first
         if speech.listening || last != nil {
             VStack(alignment: .leading, spacing: 4) {
-                if speech.listening {
+                if showLiveLine {
                     HStack(spacing: 6) {
                         Image(systemName: "waveform").foregroundStyle(Theme.ok)
                         Text(speech.liveText.isEmpty ? "Say a command…" : "“\(speech.liveText)”")
@@ -412,7 +421,7 @@ struct ContentView: View {
                 Text(compact ? title : (speech.listening ? "Listening" : title)).lineLimit(1).minimumScaleFactor(0.8)
                 if !compact {
                     Spacer(minLength: 4)
-                    Circle().fill(speech.listening ? Theme.live : Color(hex: 0xB9B3A2)).frame(width: 10, height: 10)
+                    Circle().fill(speech.listening ? Theme.live : Color(hex: 0x8F949A)).frame(width: 10, height: 10)
                 }
             }
             .font(.headline)
@@ -599,10 +608,10 @@ struct ActionRow: View {
                 Image(systemName: action.heard == nil ? "hand.tap" : "mic.fill")
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)
-                if let heard = action.heard {
+                if let heard = action.heard, !sameAsCommand {
                     Text("“\(heard)”").foregroundStyle(Theme.ink2).lineLimit(1)
+                    Image(systemName: "arrow.right").font(.caption).foregroundStyle(Theme.ink2)
                 }
-                Image(systemName: "arrow.right").font(.caption).foregroundStyle(Theme.ink2)
                 Text(action.command.uppercased()).foregroundStyle(Theme.ink)
                 Spacer(minLength: 4)
                 badge
@@ -612,6 +621,11 @@ struct ActionRow: View {
                 Text(why).font(.caption).foregroundStyle(Theme.redText)
             }
         }
+    }
+
+    /// "right" heard and "RIGHT" sent: show it once.
+    private var sameAsCommand: Bool {
+        (action.heard ?? "").trimmingCharacters(in: .whitespaces).lowercased() == action.command.lowercased()
     }
 
     @ViewBuilder private var badge: some View {
@@ -749,6 +763,7 @@ struct Joystick: View {
     @State private var locked: Axis?
     @State private var held = false
     private var knob: CGFloat { size * 0.42 }
+    private static let centreZone: CGFloat = 0.4  // share of travel where the axis lock is free
 
     var body: some View {
         VStack(spacing: 6) {
@@ -756,6 +771,10 @@ struct Joystick: View {
                 Circle().fill(Theme.recess)
                 Circle().stroke(Color.black.opacity(0.14), lineWidth: 8).offset(y: 4).clipShape(Circle())
                 Circle().strokeBorder(Theme.edge, lineWidth: 3)
+                if lockAxis {
+                    Circle().stroke(Theme.ink2.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [3, 4]))
+                        .frame(width: (size - knob) * Self.centreZone, height: (size - knob) * Self.centreZone)
+                }
                 knobView.offset(offset)
             }
             .frame(width: size, height: size)
@@ -773,15 +792,15 @@ struct Joystick: View {
 
     private var knobView: some View {
         ZStack {
-            Circle().fill(enabled ? Color(hex: 0x2B2B2B) : Color(hex: 0x7A766B))
+            Circle().fill(enabled ? Color(hex: 0x2B2B2B) : Color(hex: 0x6E7378))
             ForEach(0..<4, id: \.self) { i in
-                Circle().stroke(enabled ? Color(hex: 0x3B3B3B) : Color(hex: 0x8A867B), lineWidth: 2.5)
+                Circle().stroke(enabled ? Color(hex: 0x3B3B3B) : Color(hex: 0x7F8489), lineWidth: 2.5)
                     .padding(CGFloat(i) * knob * 0.12 + 6)
             }
-            Circle().strokeBorder(enabled ? Color(hex: 0x0D0D0D) : Color(hex: 0x5D594F), lineWidth: 3)
+            Circle().strokeBorder(enabled ? Color(hex: 0x0D0D0D) : Color(hex: 0x575C61), lineWidth: 3)
         }
         .frame(width: knob, height: knob)
-        .background(Circle().fill(enabled ? Color.black : Color(hex: 0x4A473F)).offset(y: 4))
+        .background(Circle().fill(enabled ? Color.black : Color(hex: 0x42464A)).offset(y: 4))
         .overlay { if held { Circle().stroke(Theme.take, lineWidth: 3).padding(-5) } }
     }
 
@@ -792,20 +811,41 @@ struct Joystick: View {
     private func moved(_ p: CGPoint, _ viewSize: CGSize) {
         let r = (size - knob) / 2
         if !held { held = true; UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-        var dx = p.x - viewSize.width / 2
-        var dy = p.y - viewSize.height / 2
-        if lockAxis {
-            if locked == nil, hypot(dx, dy) > r * 0.25 {
-                locked = abs(dx) > abs(dy) ? .horizontal : .vertical
-            }
-            if locked == .horizontal { dy = 0 }
-            else if locked == .vertical { dx = 0 }
-            else { dx = 0; dy = 0 }  // wait for the first clear direction
+        let dx = p.x - viewSize.width / 2
+        let dy = p.y - viewSize.height / 2
+        guard lockAxis else {
+            var x = dx, y = dy
+            let d = hypot(x, y)
+            if d > r { x *= r / d; y *= r / d }  // finger outside the pad: hold at the edge
+            offset = CGSize(width: x, height: y)
+            onChange(x / r, -y / r)
+            return
         }
+        // Left stick: one axis at a time, with a free centre. Inside the centre zone nothing is sent and the
+        // axis is unlocked, so swinging through the middle switches between up/down and turn.
+        // A clear push across to the other axis switches too, without passing the centre.
+        let zone = r * Self.centreZone
         let d = hypot(dx, dy)
-        if d > r { dx *= r / d; dy *= r / d }  // finger outside the pad: hold at the edge
-        offset = CGSize(width: dx, height: dy)
-        onChange(dx / r, -dy / r)
+        if d < zone {
+            locked = nil
+            offset = CGSize(width: dx, height: dy)
+            onChange(0, 0)
+            return
+        }
+        if locked == nil {
+            locked = abs(dx) > abs(dy) ? .horizontal : .vertical
+        } else if locked == .horizontal, abs(dy) > abs(dx) * 1.3, abs(dy) > zone * 1.5 {
+            locked = .vertical
+        } else if locked == .vertical, abs(dx) > abs(dy) * 1.3, abs(dx) > zone * 1.5 {
+            locked = .horizontal
+        }
+        let along = locked == .horizontal ? dx : dy
+        let mag = min(abs(along), r)
+        let signed = along < 0 ? -mag : mag
+        // Value ramps from 0 at the edge of the centre zone to 1 at full travel, so there is no jump.
+        let value = (mag - zone) / (r - zone) * (along < 0 ? -1 : 1)
+        offset = locked == .horizontal ? CGSize(width: signed, height: 0) : CGSize(width: 0, height: signed)
+        if locked == .horizontal { onChange(value, 0) } else { onChange(0, -value) }
     }
 
     private func released() {
