@@ -806,6 +806,18 @@ struct SettingsSheet: View {
         NavigationStack {
             Form {
                 Section {
+                    Picker("Quality", selection: $tello.videoBitrate) {
+                        Text("Max").tag(5)
+                        Text("Balanced").tag(3)
+                        Text("Auto").tag(0)
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Video")
+                } footer: {
+                    Text("Max is sharpest but needs a strong Wi-Fi link and can drop more frames. Balanced or Auto is smoother when the signal is weak or the drone runs hot.")
+                }
+                Section {
                     Toggle("Soft emergency", isOn: $tello.softEmergency)
                 } header: {
                     Text("Experimental")
@@ -817,7 +829,7 @@ struct SettingsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }
 
