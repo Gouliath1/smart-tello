@@ -1,0 +1,41 @@
+name: SmartTello
+options:
+  bundleIdPrefix: com.gouliath
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: 656V38DR5S
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  SmartTello:
+    type: application
+    platform: iOS
+    sources: [SmartTello]
+    info:
+      path: SmartTello/Info.plist
+      properties:
+        CFBundleDisplayName: Smart Tello
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSMicrophoneUsageDescription: Listens for voice commands to fly the drone.
+        NSSpeechRecognitionUsageDescription: Turns your spoken commands into drone commands.
+        NSLocalNetworkUsageDescription: Sends flight commands to the Tello drone on its Wi-Fi network.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gouliath.SmartTello
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    scheme:
+      testTargets: [SmartTelloTests]
+  SmartTelloTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SmartTelloTests]
+    dependencies:
+      - target: SmartTello
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gouliath.SmartTelloTests

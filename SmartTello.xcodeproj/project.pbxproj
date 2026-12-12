@@ -1,0 +1,434 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		11BEDF55BD779386EB775348 /* SpeechListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676ADB9804E296D7A5217DB0 /* SpeechListener.swift */; };
+		3144B388F238E8B0C32F8C27 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87A03724E4D33A84C7CF0BD /* ContentView.swift */; };
+		398C18B39FA552D13C1BDAD1 /* VoiceParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8590FD059173851A593CD37 /* VoiceParserTests.swift */; };
+		3B1E964A76C6EBCB370D19D6 /* TelloVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E324A4DC54364C324B9BA2 /* TelloVideo.swift */; };
+		507413786DDC8E44C897277E /* VoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD608CCF28493131BBF07BB /* VoiceParser.swift */; };
+		A9C55A206A9F571F59527D18 /* TelloClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABFDCDF012D3A49B8015976 /* TelloClient.swift */; };
+		C8EBAFE8005C072997087D6A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CE62BBA61C67AC4DFD90521A /* Assets.xcassets */; };
+		E1FB290CD4C40B44A95B5CDF /* SmartTelloApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95C8215BE8D92C01BD67A789 /* SmartTelloApp.swift */; };
+		F31B37E4C82752BEF6D99D3D /* FileLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBDFF9FBDBD83BDBE8280A0B /* FileLog.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0924294D486FDFFCF7CEC765 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7F29AF20F2D3452F8BC20098 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B171DDD5837DD746E1E86EE8;
+			remoteInfo = SmartTello;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		20339DC916FBAB8A94EBCDEE /* SmartTello.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SmartTello.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		676ADB9804E296D7A5217DB0 /* SpeechListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechListener.swift; sourceTree = "<group>"; };
+		80D51795F919B7526CC783DD /* SmartTelloTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SmartTelloTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		95C8215BE8D92C01BD67A789 /* SmartTelloApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartTelloApp.swift; sourceTree = "<group>"; };
+		A8590FD059173851A593CD37 /* VoiceParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceParserTests.swift; sourceTree = "<group>"; };
+		A87A03724E4D33A84C7CF0BD /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B4E324A4DC54364C324B9BA2 /* TelloVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelloVideo.swift; sourceTree = "<group>"; };
+		BFD608CCF28493131BBF07BB /* VoiceParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceParser.swift; sourceTree = "<group>"; };
+		CE62BBA61C67AC4DFD90521A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		DABFDCDF012D3A49B8015976 /* TelloClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelloClient.swift; sourceTree = "<group>"; };
+		EB7B8C306CEDC71D862D42D6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		FBDFF9FBDBD83BDBE8280A0B /* FileLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLog.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		15CC0AF38C7D5A78D39BA460 /* SmartTelloTests */ = {
+			isa = PBXGroup;
+			children = (
+				A8590FD059173851A593CD37 /* VoiceParserTests.swift */,
+			);
+			path = SmartTelloTests;
+			sourceTree = "<group>";
+		};
+		7F63EDD4EFB119D96ED73C79 /* SmartTello */ = {
+			isa = PBXGroup;
+			children = (
+				CE62BBA61C67AC4DFD90521A /* Assets.xcassets */,
+				A87A03724E4D33A84C7CF0BD /* ContentView.swift */,
+				FBDFF9FBDBD83BDBE8280A0B /* FileLog.swift */,
+				EB7B8C306CEDC71D862D42D6 /* Info.plist */,
+				95C8215BE8D92C01BD67A789 /* SmartTelloApp.swift */,
+				676ADB9804E296D7A5217DB0 /* SpeechListener.swift */,
+				DABFDCDF012D3A49B8015976 /* TelloClient.swift */,
+				B4E324A4DC54364C324B9BA2 /* TelloVideo.swift */,
+				BFD608CCF28493131BBF07BB /* VoiceParser.swift */,
+			);
+			path = SmartTello;
+			sourceTree = "<group>";
+		};
+		8179E6E0C278418036FA4439 = {
+			isa = PBXGroup;
+			children = (
+				7F63EDD4EFB119D96ED73C79 /* SmartTello */,
+				15CC0AF38C7D5A78D39BA460 /* SmartTelloTests */,
+				9182003EA71FDBC67F282B7D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9182003EA71FDBC67F282B7D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				20339DC916FBAB8A94EBCDEE /* SmartTello.app */,
+				80D51795F919B7526CC783DD /* SmartTelloTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		56EF8B265BB88C4595025890 /* SmartTelloTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 33B290F7C34159EB74EBB927 /* Build configuration list for PBXNativeTarget "SmartTelloTests" */;
+			buildPhases = (
+				3F4AD07D35392456F04F8A7B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				06B59F231FFC63441170EA46 /* PBXTargetDependency */,
+			);
+			name = SmartTelloTests;
+			packageProductDependencies = (
+			);
+			productName = SmartTelloTests;
+			productReference = 80D51795F919B7526CC783DD /* SmartTelloTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B171DDD5837DD746E1E86EE8 /* SmartTello */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 09621E8FB75181C5FB93D37B /* Build configuration list for PBXNativeTarget "SmartTello" */;
+			buildPhases = (
+				E617602D41735C1130BE66B2 /* Sources */,
+				3983EDD615C5EB034EE0482A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SmartTello;
+			packageProductDependencies = (
+			);
+			productName = SmartTello;
+			productReference = 20339DC916FBAB8A94EBCDEE /* SmartTello.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7F29AF20F2D3452F8BC20098 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					56EF8B265BB88C4595025890 = {
+						DevelopmentTeam = 656V38DR5S;
+						ProvisioningStyle = Automatic;
+					};
+					B171DDD5837DD746E1E86EE8 = {
+						DevelopmentTeam = 656V38DR5S;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 10FF25657D22025C3B4F304E /* Build configuration list for PBXProject "SmartTello" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 8179E6E0C278418036FA4439;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9182003EA71FDBC67F282B7D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B171DDD5837DD746E1E86EE8 /* SmartTello */,
+				56EF8B265BB88C4595025890 /* SmartTelloTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3983EDD615C5EB034EE0482A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C8EBAFE8005C072997087D6A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3F4AD07D35392456F04F8A7B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				398C18B39FA552D13C1BDAD1 /* VoiceParserTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E617602D41735C1130BE66B2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3144B388F238E8B0C32F8C27 /* ContentView.swift in Sources */,
+				F31B37E4C82752BEF6D99D3D /* FileLog.swift in Sources */,
+				E1FB290CD4C40B44A95B5CDF /* SmartTelloApp.swift in Sources */,
+				11BEDF55BD779386EB775348 /* SpeechListener.swift in Sources */,
+				A9C55A206A9F571F59527D18 /* TelloClient.swift in Sources */,
+				3B1E964A76C6EBCB370D19D6 /* TelloVideo.swift in Sources */,
+				507413786DDC8E44C897277E /* VoiceParser.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		06B59F231FFC63441170EA46 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B171DDD5837DD746E1E86EE8 /* SmartTello */;
+			targetProxy = 0924294D486FDFFCF7CEC765 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		04724D83EEE94AC39C5E1ECA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = SmartTello/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gouliath.SmartTello;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2B65CD79F3A4A1E7C273BBA3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 656V38DR5S;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		44E7259D6C3F2E7EE2043055 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 656V38DR5S;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		49D261B41FA7F9D9251BFFB3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gouliath.SmartTelloTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SmartTello.app/SmartTello";
+			};
+			name = Debug;
+		};
+		8245E325F2C3789DC4AAE358 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = SmartTello/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gouliath.SmartTello;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E77E623C293B7ADB5514B966 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gouliath.SmartTelloTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SmartTello.app/SmartTello";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		09621E8FB75181C5FB93D37B /* Build configuration list for PBXNativeTarget "SmartTello" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8245E325F2C3789DC4AAE358 /* Debug */,
+				04724D83EEE94AC39C5E1ECA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		10FF25657D22025C3B4F304E /* Build configuration list for PBXProject "SmartTello" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				44E7259D6C3F2E7EE2043055 /* Debug */,
+				2B65CD79F3A4A1E7C273BBA3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		33B290F7C34159EB74EBB927 /* Build configuration list for PBXNativeTarget "SmartTelloTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				49D261B41FA7F9D9251BFFB3 /* Debug */,
+				E77E623C293B7ADB5514B966 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7F29AF20F2D3452F8BC20098 /* Project object */;
+}
