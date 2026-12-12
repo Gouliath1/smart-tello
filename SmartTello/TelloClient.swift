@@ -153,7 +153,7 @@ final class TelloClient: ObservableObject {
                         }
                         self.missed = 0
                         self.needsInit = false
-                        if self.cameraOn { _ = await self.request("streamon", timeout: 3) }
+                        if self.cameraOn { _ = await self.startStream() }
                     }
                     let r = await self.request("battery?", timeout: 3)
                     let ok = r != "timeout"
@@ -533,10 +533,20 @@ final class TelloClient: ObservableObject {
         }
     }
 
+    /// Asks for the best picture the Tello can stream (960x720, 30 fps, 5 Mbps), then starts it.
+    /// Older firmware may refuse a setting; that is only logged, the stream still starts.
+    private func startStream() async -> String {
+        for cmd in ["setresolution high", "setfps high", "setbitrate 5"] {
+            let r = await request(cmd, timeout: 2)
+            if r != "ok" { FileLog.shared.log("video", "\(cmd) -> \(r)") }
+        }
+        return await request("streamon", timeout: 3)
+    }
+
     func setCamera(_ on: Bool) {
         cameraOn = on
         Task {
-            let reply = await request(on ? "streamon" : "streamoff", timeout: 3)
+            let reply = on ? await startStream() : await request("streamoff", timeout: 3)
             addLog("camera \(on ? "on" : "off"): \(reply)", reply == "ok" ? .sent : .error)
         }
     }

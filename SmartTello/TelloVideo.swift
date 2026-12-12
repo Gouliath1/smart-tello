@@ -54,6 +54,7 @@ final class TelloVideo: ObservableObject {
     private var vtSession: VTDecompressionSession?
     private var vtFormat: CMVideoFormatDescription?
     private var latest: CVPixelBuffer?
+    private var latestKey: (buffer: CVPixelBuffer, at: Date)?  // newest keyframe: coded on its own, so no smear from lost packets
     private let latestLock = NSLock()
     private let ciContext = CIContext()
 
@@ -254,7 +255,7 @@ final class TelloVideo: ObservableObject {
                                      Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
             }
         }
-        decode(sample, format)
+        decode(sample, format, key: key)
         if wantRecording || writer != nil { record(sample, key: key) }
 
         if renderer.status == .failed {
@@ -270,7 +271,7 @@ final class TelloVideo: ObservableObject {
 
     // MARK: Snapshot
 
-    private func decode(_ sample: CMSampleBuffer, _ format: CMVideoFormatDescription) {
+    private func decode(_ sample: CMSampleBuffer, _ format: CMVideoFormatDescription, key: Bool) {
         if vtSession == nil || vtFormat.map({ !CMFormatDescriptionEqual($0, otherFormatDescription: format) }) ?? true {
             if let old = vtSession { VTDecompressionSessionInvalidate(old) }
             var session: VTDecompressionSession?
@@ -285,14 +286,23 @@ final class TelloVideo: ObservableObject {
         guard let vtSession else { return }
         VTDecompressionSessionDecodeFrame(vtSession, sampleBuffer: sample, flags: [], infoFlagsOut: nil) { [weak self] status, _, image, _, _ in
             guard status == noErr, let image, let self else { return }
-            self.latestLock.lock(); self.latest = image; self.latestLock.unlock()
+            self.latestLock.lock()
+            self.latest = image
+            if key { self.latestKey = (image, Date()) }
+            self.latestLock.unlock()
         }
     }
 
-    /// The newest decoded frame as an image, or nil when there is no video yet.
+    /// A recent decoded frame as an image, or nil when there is no video yet.
     func snapshot(_ done: @escaping (UIImage?) -> Void) {
         queue.async {
-            self.latestLock.lock(); let buffer = self.latest; self.latestLock.unlock()
+            self.latestLock.lock()
+            // Prefer a recent keyframe (sharper, and free of damage from lost packets); else the newest frame.
+            let buffer: CVPixelBuffer? = {
+                if let k = self.latestKey, Date().timeIntervalSince(k.at) < 2 { return k.buffer }
+                return self.latest
+            }()
+            self.latestLock.unlock()
             var image: UIImage?
             if let buffer {
                 let ci = CIImage(cvPixelBuffer: buffer)
