@@ -304,7 +304,7 @@ final class TelloClient: ObservableObject {
     // MARK: Flight state (UDP 8890) and soft emergency
 
     private var stateListener: NWListener?
-    private var heightCm: Int?
+    @Published private(set) var heightCm: Int?  // from the state stream, in cm
     private var heightAt = Date.distantPast
     private var catchTask: Task<Void, Never>?
     private static let catchMinCm = 100.0      // below this, don't bother: let it fall
@@ -340,7 +340,10 @@ final class TelloClient: ObservableObject {
                 for pair in text.split(separator: ";") {
                     let kv = pair.split(separator: ":")
                     if kv.count == 2, kv[0] == "h", let h = Int(kv[1]) {
-                        Task { @MainActor in self?.heightCm = h; self?.heightAt = Date() }
+                        Task { @MainActor in
+                            if self?.heightCm != h { self?.heightCm = h }
+                            self?.heightAt = Date()
+                        }
                     }
                 }
             }

@@ -1,41 +1,93 @@
 import SwiftUI
 
-/// Game-style palette: deep sky navy with bright, saturated accents. Dark text sits on the bright fills.
-enum Theme {
-    static let navy = Color(red: 0.03, green: 0.09, blue: 0.20)
-    static let ocean = Color(red: 0.07, green: 0.30, blue: 0.62)
-    static let cyan = Color(red: 0.24, green: 0.84, blue: 0.95)
-    static let sun = Color(red: 1.0, green: 0.69, blue: 0.13)
-    static let mint = Color(red: 0.20, green: 0.83, blue: 0.60)
-    static let coral = Color(red: 1.0, green: 0.36, blue: 0.45)
-    static let glass = Color.black.opacity(0.45)
+extension Color {
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255)
+    }
 }
 
-/// Chunky arcade button: a solid face on a darker lip that sinks when pressed.
-struct ChunkyStyle: ButtonStyle {
-    var color: Color
-    var text: Color = Theme.navy
-    var radius: CGFloat = 16
+/// "Pocket Pilot" (cream): a matte handheld-controller look. Flat colours, crisp edges, keys on a hard lip.
+/// Every colour carries one meaning: orange = take off, green = land, red = emergency.
+enum Theme {
+    static let body = Color(hex: 0xE8E3D6)
+    static let ink = Color(hex: 0x1E1E1E)
+    static let ink2 = Color(hex: 0x5F5A4E)
+    static let recess = Color(hex: 0xD7D1C1)
+    static let edge = Color(hex: 0xBDB6A3)
+    static let cap = Color(hex: 0xFBF9F3)
+    static let capLip = Color(hex: 0xB9B2A0)
+    static let take = Color(hex: 0xFF5B1F)
+    static let takeLip = Color(hex: 0xB53A0B)
+    static let land = Color(hex: 0x2FBF71)
+    static let landLip = Color(hex: 0x1B7A46)
+    static let ghost = Color(hex: 0xDDD7C8)
+    static let ghostLip = Color(hex: 0xB9B2A0)
+    static let dis = Color(hex: 0xD3CDBC)
+    static let disFg = Color(hex: 0x8F8873)
+    static let disLip = Color(hex: 0xC2BBA8)
+    static let red = Color(hex: 0xE5391F)
+    static let redLip = Color(hex: 0x8F1D0B)
+    static let redText = Color(hex: 0xB82D16)
+    static let ok = Color(hex: 0x14803F)
+    static let live = Color(hex: 0x35D07F)
+    static let bezel = Color(hex: 0x101010)
+}
+
+extension View {
+    /// Small monospaced data type: labels, readouts, chips. Sets the design explicitly so the app-wide rounded design doesn't win.
+    func dataFont(_ size: CGFloat = 11, _ weight: Font.Weight = .bold) -> some View {
+        font(.system(size: size, weight: weight)).fontDesign(.monospaced)
+    }
+}
+
+// MARK: Keys
+
+/// A physical key: a flat face on a darker lip that sinks when pressed. Disabled keys go flat and grey.
+struct KeyFace<Content: View>: View {
+    let bg: Color
+    let fg: Color
+    let lip: Color
+    var down = false
+    var enabled = true
+    var height: CGFloat = 46
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .foregroundStyle(enabled ? fg : Theme.disFg)
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .background(RoundedRectangle(cornerRadius: 14).fill(enabled ? bg : Theme.dis))
+            .offset(y: down ? 3 : 0)
+            .background(RoundedRectangle(cornerRadius: 14).fill(enabled ? lip : Theme.disLip).offset(y: 4))
+            .padding(.bottom, 4)
+    }
+}
+
+struct KeyStyle: ButtonStyle {
+    let bg: Color
+    let fg: Color
+    let lip: Color
+    var height: CGFloat = 46
 
     func makeBody(configuration: Configuration) -> some View {
-        let down = configuration.isPressed
-        configuration.label
-            .foregroundStyle(text)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: radius).fill(color)
-                    .overlay(RoundedRectangle(cornerRadius: radius).fill(Color.white.opacity(down ? 0 : 0.18)).padding(.bottom, 20))
-            )
-            .background(
-                RoundedRectangle(cornerRadius: radius).fill(color)
-                    .overlay(RoundedRectangle(cornerRadius: radius).fill(Color.black.opacity(0.35)))
-                    .offset(y: 5)
-            )
-            .offset(y: down ? 4 : 0)
-            .padding(.bottom, 5)
-            .animation(.easeOut(duration: 0.08), value: down)
+        KeyButtonBody(configuration: configuration, bg: bg, fg: fg, lip: lip, height: height)
+    }
+}
+
+private struct KeyButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let bg: Color
+    let fg: Color
+    let lip: Color
+    let height: CGFloat
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        KeyFace(bg: bg, fg: fg, lip: lip, down: configuration.isPressed && enabled, enabled: enabled, height: height) {
+            configuration.label
+        }
+        .animation(.easeOut(duration: 0.06), value: configuration.isPressed)
     }
 }
 
@@ -44,7 +96,10 @@ struct Banner: Equatable, Identifiable {
     let text: String
     let symbol: String
     let color: Color
+    let lip: Color
 }
+
+// MARK: Screen
 
 struct ContentView: View {
     @StateObject private var tello = TelloClient()
@@ -55,23 +110,24 @@ struct ContentView: View {
     @State private var showLog = false
     @State private var showSettings = false
     @State private var banner: Banner?
+    @State private var flightStart: Date?
 
     var body: some View {
         GeometryReader { geo in
             let landscape = geo.size.width > geo.size.height
             ZStack {
-                background
+                Theme.body.ignoresSafeArea()
                 if landscape { landscapeLayout } else { portraitLayout }
                 if let banner {
                     bannerView(banner)
-                        .position(x: geo.size.width / 2, y: geo.size.height * (landscape ? 0.4 : 0.22))
+                        .position(x: geo.size.width / 2, y: geo.size.height * (landscape ? 0.35 : 0.22))
                         .transition(.scale(scale: 0.5).combined(with: .opacity))
                         .allowsHitTesting(false)
                 }
             }
             .statusBarHidden(landscape)
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
         .fontDesign(.rounded)
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
@@ -89,12 +145,13 @@ struct ContentView: View {
             }
         }
         .onChange(of: tello.flying) { _, up in
+            flightStart = up ? Date() : nil
             if tello.actions.first?.command == "emergency" {
-                show(Banner(text: "Motors cut", symbol: "exclamationmark.octagon.fill", color: Theme.coral))
+                show(Banner(text: "Motors cut", symbol: "exclamationmark.octagon.fill", color: Theme.red, lip: Theme.redLip))
             } else if up {
-                show(Banner(text: "Liftoff!", symbol: "airplane.departure", color: Theme.sun))
+                show(Banner(text: "Liftoff!", symbol: "airplane.departure", color: Theme.take, lip: Theme.takeLip))
             } else {
-                show(Banner(text: "Landed", symbol: "checkmark.seal.fill", color: Theme.mint))
+                show(Banner(text: "Landed", symbol: "checkmark.seal.fill", color: Theme.land, lip: Theme.landLip))
             }
         }
         .sheet(isPresented: $showLog) { LogSheet(tello: tello) }
@@ -103,18 +160,8 @@ struct ContentView: View {
         .defersSystemGestures(on: .bottom)      // ...so a drag near the bottom edge isn't taken by iOS
     }
 
-    private var background: some View {
-        ZStack {
-            LinearGradient(colors: [Theme.navy, Color(red: 0.05, green: 0.17, blue: 0.40), Theme.ocean],
-                           startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [Theme.cyan.opacity(0.22), .clear],
-                           center: .topTrailing, startRadius: 0, endRadius: 420)
-        }
-        .ignoresSafeArea()
-    }
-
     private func show(_ b: Banner) {
-        UINotificationFeedbackGenerator().notificationOccurred(b.color == Theme.coral ? .warning : .success)
+        UINotificationFeedbackGenerator().notificationOccurred(b.color == Theme.red ? .warning : .success)
         withAnimation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.55)) { banner = b }
         Task {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -125,23 +172,30 @@ struct ContentView: View {
     private func bannerView(_ b: Banner) -> some View {
         Label(b.text, systemImage: b.symbol)
             .font(.system(.title, design: .rounded, weight: .heavy))
-            .foregroundStyle(Theme.navy)
-            .padding(.horizontal, 24)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 26)
             .padding(.vertical, 12)
-            .background(b.color, in: Capsule())
-            .shadow(color: b.color.opacity(0.6), radius: 18)
+            .background(Capsule().fill(b.color))
+            .background(Capsule().fill(b.lip).offset(y: 5))
     }
 
     // MARK: Layouts
 
     private var portraitLayout: some View {
-        VStack(spacing: 12) {
-            cockpit(rounded: true)
-            sticks(size: 148, compact: false)
-            speedRow
+        VStack(spacing: 10) {
+            videoBezel.frame(maxHeight: .infinity)
+            HStack(alignment: .bottom) {
+                leftStick(size: 136)
+                Spacer(minLength: 0)
+                EmergencyButton(soft: tello.softEmergency) { tello.perform(.emergency) }
+                    .padding(.bottom, 26)
+                Spacer(minLength: 0)
+                rightStick(size: 136)
+            }
+            SpeedFader(value: $tello.speed)
             HStack(spacing: 10) {
-                micButton(compact: false)
-                languageMenu
+                micKey(title: "Voice commands")
+                languageKey.frame(width: 70)
             }
             flightRow
         }
@@ -149,88 +203,76 @@ struct ContentView: View {
         .padding(.vertical, 8)
     }
 
-    /// Landscape: the picture fills the screen and the controls float on top, sticks under the thumbs.
+    /// Landscape = handheld console: the picture sits in the middle, the controls in the wings, nothing covers the video.
     private var landscapeLayout: some View {
-        ZStack {
-            videoLayer.ignoresSafeArea()
-            VStack(spacing: 0) {
-                HStack(alignment: .top, spacing: 8) {
-                    statusPill
-                    Spacer(minLength: 8)
-                    speedRow.frame(width: 190)
-                    micButton(compact: true).frame(width: 52)
-                    languageMenu
-                    hudButtons
+        HStack(alignment: .top, spacing: 10) {
+            VStack(spacing: 6) {
+                HStack(spacing: 8) {
+                    micKey(title: "Voice", compact: true)
+                    languageKey.frame(width: 62)
                 }
                 Spacer(minLength: 0)
-                HStack(alignment: .bottom) {
-                    Joystick(title: "Altitude · turn", top: "UP", bottom: "DOWN",
-                             leftIcon: "arrow.counterclockwise", rightIcon: "arrow.clockwise",
-                             size: 150, lockAxis: true) { tello.setLeftStick($0, $1) }
-                .opacity(tello.connected ? 1 : 0.5)
-                    Spacer(minLength: 8)
-                    VStack(spacing: 8) {
-                        caption
-                        HStack(alignment: .bottom, spacing: 10) {
-                            EmergencyButton(soft: tello.softEmergency, compact: true) { tello.perform(.emergency) }
-                            flightRow.frame(maxWidth: 380)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    Joystick(title: "Move · sideways", top: "FORWARD", bottom: "BACK",
-                             leftIcon: "arrow.left", rightIcon: "arrow.right",
-                             size: 150) { tello.setRightStick($0, $1) }
-                .opacity(tello.connected ? 1 : 0.5)
-                }
+                leftStick(size: 132)
+                Spacer(minLength: 0)
+                flightKey("Take off", "arrow.up", .takeoff, bg: Theme.take, lip: Theme.takeLip, primary: !tello.flying)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
+            .frame(width: 176)
+
+            VStack(spacing: 4) {
+                videoBezel
+                    .aspectRatio(4.0 / 3.0, contentMode: .fit)
+                    .frame(maxHeight: .infinity)
+                SpeedFader(value: $tello.speed)
+            }
+
+            VStack(spacing: 6) {
+                HStack(spacing: 8) {
+                    EmergencyButton(soft: tello.softEmergency, compact: true) { tello.perform(.emergency) }
+                    stopKey.frame(width: 76)
+                }
+                Spacer(minLength: 0)
+                rightStick(size: 132)
+                Spacer(minLength: 0)
+                flightKey("Land", "arrow.down", .land, bg: Theme.land, lip: Theme.landLip, primary: tello.flying)
+            }
+            .frame(width: 176)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: Video + HUD
+
+    private var videoBezel: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 22).fill(Theme.bezel)
+            videoContent
+                .clipShape(RoundedRectangle(cornerRadius: 17))
+                .padding(5)
         }
     }
 
-    // MARK: Cockpit (video + status + voice feedback)
-
-    private var videoLayer: some View {
+    private var videoContent: some View {
         ZStack {
             Color.black
             if tello.cameraOn { VideoSurface(view: video.view) }
             placeholder
         }
-    }
-
-    /// Portrait: the picture is the hero; status sits on top and voice feedback underneath, as a caption.
-    private func cockpit(rounded: Bool) -> some View {
-        videoLayer
-            .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity)
-            .overlay(alignment: .top) {
-                HStack(spacing: 8) {
-                    statusPill
-                    Spacer(minLength: 0)
-                    hudButtons
-                }
-                .padding(8)
-            }
-            .overlay(alignment: .bottom) { caption.padding(8) }
-            .clipShape(RoundedRectangle(cornerRadius: 22))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22)
-                    .strokeBorder(LinearGradient(colors: [Theme.cyan.opacity(0.8), Theme.ocean.opacity(0.6)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
-            )
-            .shadow(color: Theme.cyan.opacity(0.25), radius: 14)
+        .overlay(alignment: .topLeading) { hud.padding(8) }
+        .overlay(alignment: .leading) { ladder }
+        .overlay(alignment: .bottom) { caption.padding(8) }
     }
 
     @ViewBuilder private var placeholder: some View {
         if !tello.connected {
-            VStack(spacing: 8) {
-                Image(systemName: "wifi.slash").font(.largeTitle).foregroundStyle(Theme.cyan)
+            VStack(spacing: 6) {
+                Image(systemName: "wifi.slash").font(.largeTitle)
                 Text("Not connected").font(.title3.weight(.bold))
                 Text("Join the TELLO-… Wi-Fi in Settings").font(.subheadline).opacity(0.8)
-                Button("Retry") { tello.reconnect() }
-                    .font(.headline)
-                    .buttonStyle(ChunkyStyle(color: Theme.sun))
-                    .frame(width: 140)
-                    .padding(.top, 4)
+                Button { tello.reconnect() } label: { Text("Retry").font(.headline) }
+                    .buttonStyle(KeyStyle(bg: Theme.take, fg: Theme.ink, lip: Theme.takeLip, height: 40))
+                    .frame(width: 120)
+                    .padding(.top, 6)
             }
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)
@@ -238,53 +280,91 @@ struct ContentView: View {
             Label("Camera off", systemImage: "video.slash").foregroundStyle(.white.opacity(0.7))
         } else if !video.hasVideo {
             VStack(spacing: 8) {
-                ProgressView().tint(Theme.cyan)
+                ProgressView().tint(.white)
                 Text("Waiting for video…").font(.subheadline).foregroundStyle(.white.opacity(0.7))
             }
         }
     }
 
-    private var statusPill: some View {
-        HStack(spacing: 8) {
-            Circle().fill(tello.connected ? Theme.mint : Theme.coral).frame(width: 10, height: 10)
-            Text(statusText).font(.subheadline.weight(.bold))
-            if tello.connected, let b = tello.battery {
-                BatteryMeter(level: b)
+    private var hud: some View {
+        HStack(spacing: 5) {
+            chip {
+                Circle().fill(tello.connected ? Theme.live : Theme.red).frame(width: 8, height: 8)
+                Text(statusText)
             }
+            if tello.connected, let b = tello.battery {
+                chip { BatteryBars(level: b) }
+            }
+            if tello.flying, let start = flightStart {
+                chip {
+                    TimelineView(.periodic(from: start, by: 1)) { ctx in
+                        let t = max(0, Int(ctx.date.timeIntervalSince(start)))
+                        Text(String(format: "%02d:%02d", t / 60, t % 60))
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            squareButton("Toggle camera", tello.cameraOn ? "video.fill" : "video.slash") { tello.setCamera(!tello.cameraOn) }
+            squareButton("Show log", "list.bullet") { showLog = true }
+            squareButton("Settings", "gearshape.fill") { showSettings = true }
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 12)
-        .frame(minHeight: 36)
-        .background(Theme.glass, in: Capsule())
-        .accessibilityElement(children: .combine)
     }
 
     private var statusText: String {
-        guard tello.connected else { return "Offline" }
-        return tello.flying ? "Flying" : "On ground"
+        guard tello.connected else { return "OFFLINE" }
+        return tello.flying ? "FLYING" : "GROUND"
     }
 
-    private var hudButtons: some View {
-        HStack(spacing: 8) {
-            roundButton("Toggle camera", tello.cameraOn ? "video.fill" : "video.slash") {
-                tello.setCamera(!tello.cameraOn)
-            }
-            roundButton("Show log", "list.bullet.rectangle") { showLog = true }
-            roundButton("Settings", "gearshape.fill") { showSettings = true }
-        }
+    private func chip<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        HStack(spacing: 5) { content() }
+            .dataFont(11)
+            .foregroundStyle(Theme.cap)
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.ink))
     }
 
-    private func roundButton(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+    private func squareButton(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.body.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(Theme.glass, in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.18)))
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Theme.cap)
+                .frame(width: 34, height: 34)
+                .background(RoundedRectangle(cornerRadius: 9).fill(Theme.ink))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+
+    /// Altitude ladder: ticks down the left edge with a tag that rides at the drone's height (0 to 3 m).
+    @ViewBuilder private var ladder: some View {
+        if tello.flying, let h = tello.heightCm {
+            GeometryReader { g in
+                let frac = 1 - min(Double(h), 300) / 300
+                ZStack(alignment: .topLeading) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(0..<9, id: \.self) { i in
+                            Rectangle().fill(.white).frame(width: i % 2 == 0 ? 12 : 7, height: 2)
+                                .shadow(color: .black.opacity(0.6), radius: 1, y: 1)
+                            if i < 8 { Spacer(minLength: 0) }
+                        }
+                    }
+                    Text(String(format: "%.1fm", Double(h) / 100))
+                        .dataFont(12, .heavy)
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.take))
+                        .offset(y: frac * (g.size.height - 24))
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: h)
+                }
+            }
+            .frame(width: 70)
+            .padding(.leading, 8)
+            .padding(.top, 50)
+            .padding(.bottom, 56)
+            .allowsHitTesting(false)
+        }
     }
 
     /// Live transcript while listening, and always the last command with the drone's answer.
@@ -294,152 +374,174 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if speech.listening {
                     HStack(spacing: 6) {
-                        Image(systemName: "waveform").foregroundStyle(Theme.mint)
+                        Image(systemName: "waveform").foregroundStyle(Theme.ok)
                         Text(speech.liveText.isEmpty ? "Say a command…" : "“\(speech.liveText)”")
-                            .font(.callout.weight(.semibold))
+                            .dataFont(12)
                             .lineLimit(1)
-                            .foregroundStyle(speech.liveText.isEmpty ? .white.opacity(0.6) : .white)
+                            .foregroundStyle(speech.liveText.isEmpty ? Theme.ink2 : Theme.ink)
                     }
                 }
                 if let last { ActionRow(action: last, showFailure: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Theme.glass, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.12)))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.cap))
         }
     }
 
     // MARK: Controls
 
-    private func sticks(size: CGFloat, compact: Bool) -> some View {
-        HStack(alignment: .bottom) {
-            Joystick(title: "Altitude · turn", top: "UP", bottom: "DOWN",
-                     leftIcon: "arrow.counterclockwise", rightIcon: "arrow.clockwise",
-                     size: size, lockAxis: true) { tello.setLeftStick($0, $1) }
-                .opacity(tello.connected ? 1 : 0.5)
-            Spacer(minLength: 0)
-            EmergencyButton(soft: tello.softEmergency, compact: compact) { tello.perform(.emergency) }
-                .padding(.bottom, 24)
-            Spacer(minLength: 0)
-            Joystick(title: "Move · sideways", top: "FORWARD", bottom: "BACK",
-                     leftIcon: "arrow.left", rightIcon: "arrow.right",
-                     size: size) { tello.setRightStick($0, $1) }
-                .opacity(tello.connected ? 1 : 0.5)
-        }
+    private func leftStick(size: CGFloat) -> some View {
+        Joystick(title: "Altitude · turn", topIcon: "chevron.up", bottomIcon: "chevron.down",
+                 leftIcon: "arrow.counterclockwise", rightIcon: "arrow.clockwise",
+                 size: size, enabled: tello.connected, lockAxis: true) { tello.setLeftStick($0, $1) }
     }
 
-    private var speedRow: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "tortoise.fill").foregroundStyle(.white.opacity(0.6)).accessibilityHidden(true)
-            Slider(value: $tello.speed, in: 20...100, step: 10)
-                .tint(Theme.sun)
-                .accessibilityLabel("Speed")
-                .accessibilityValue("\(Int(tello.speed)) percent")
-            Image(systemName: "hare.fill").foregroundStyle(Theme.sun).accessibilityHidden(true)
-            Text("\(Int(tello.speed))%")
-                .font(.subheadline.monospacedDigit().weight(.bold))
-                .foregroundStyle(.white)
-                .frame(width: 44, alignment: .trailing)
-        }
+    private func rightStick(size: CGFloat) -> some View {
+        Joystick(title: "Move · sideways", topIcon: "chevron.up", bottomIcon: "chevron.down",
+                 leftIcon: "arrow.left", rightIcon: "arrow.right",
+                 size: size, enabled: tello.connected) { tello.setRightStick($0, $1) }
     }
 
-    private func micButton(compact: Bool) -> some View {
+    /// `compact` (landscape): no LED, the whole key turns green while listening.
+    private func micKey(title: String, compact: Bool = false) -> some View {
         Button { speech.toggle() } label: {
-            Group {
-                if compact {
-                    Image(systemName: speech.listening ? "waveform" : "mic.fill")
-                } else {
-                    Label(speech.listening ? "Listening" : "Voice commands",
-                          systemImage: speech.listening ? "waveform" : "mic.fill")
+            HStack(spacing: 8) {
+                Image(systemName: "mic.fill")
+                Text(compact ? title : (speech.listening ? "Listening" : title)).lineLimit(1).minimumScaleFactor(0.8)
+                if !compact {
+                    Spacer(minLength: 4)
+                    Circle().fill(speech.listening ? Theme.live : Color(hex: 0xB9B3A2)).frame(width: 10, height: 10)
                 }
             }
             .font(.headline)
-            .lineLimit(1)
-            .frame(minHeight: 24)
+            .padding(.horizontal, compact ? 8 : 14)
         }
-        .buttonStyle(ChunkyStyle(color: speech.listening ? Theme.mint : Theme.cyan))
-        .overlay {
-            if speech.listening && !reduceMotion {
-                PhaseAnimator([false, true]) { grown in
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Theme.mint, lineWidth: 3)
-                        .scaleEffect(grown ? 1.1 : 1)
-                        .opacity(grown ? 0 : 0.9)
-                } animation: { _ in .easeOut(duration: 1.0) }
-                .padding(.bottom, 5)
-                .allowsHitTesting(false)
-            }
-        }
+        .buttonStyle(KeyStyle(bg: compact && speech.listening ? Theme.live : Theme.cap, fg: Theme.ink,
+                              lip: compact && speech.listening ? Color(hex: 0x1F8F59) : Theme.capLip))
         .accessibilityLabel(speech.listening ? "Stop listening" : "Start voice commands")
     }
 
-    private var languageMenu: some View {
+    private var languageKey: some View {
         Menu {
             Picker("Voice language", selection: Binding(get: { speech.locale }, set: { speech.setLocale($0) })) {
                 Text("English").tag("en-US")
                 Text("Français").tag("fr-FR")
             }
         } label: {
-            Label(speech.locale == "fr-FR" ? "FR" : "EN", systemImage: "globe")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(minWidth: 52, minHeight: 36)
-                .padding(.horizontal, 8)
-                .background(Theme.glass, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.18)))
+            KeyFace(bg: Theme.ghost, fg: Theme.ink, lip: Theme.ghostLip) {
+                Label(speech.locale == "fr-FR" ? "FR" : "EN", systemImage: "globe").font(.headline)
+            }
         }
         .accessibilityLabel("Voice language")
     }
 
-    /// The action that fits the drone's state is bright; the other stays reachable, since app state can be stale.
     private var flightRow: some View {
         HStack(spacing: 10) {
-            flightButton("Take off", "airplane.departure", .takeoff, color: Theme.sun, primary: !tello.flying)
-            flightButton("Land", "airplane.arrival", .land, color: Theme.mint, primary: tello.flying)
-            flightButton("Stop", "hand.raised.fill", .stop, color: Theme.cyan, primary: false)
-                .frame(maxWidth: 104)
+            flightKey("Take off", "arrow.up", .takeoff, bg: Theme.take, lip: Theme.takeLip, primary: !tello.flying)
+            flightKey("Land", "arrow.down", .land, bg: Theme.land, lip: Theme.landLip, primary: tello.flying)
+            stopKey.frame(width: 92)
         }
     }
 
-    private func flightButton(_ title: String, _ symbol: String, _ intent: Intent, color: Color, primary: Bool) -> some View {
+    /// The action that fits the drone's state is coloured; the other stays reachable, since app state can be stale.
+    private func flightKey(_ title: String, _ symbol: String, _ intent: Intent, bg: Color, lip: Color, primary: Bool) -> some View {
         Button {
             FileLog.shared.log("ui", "tap \(title)")
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             tello.perform(intent)
         } label: {
-            Label(title, systemImage: symbol)
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(minHeight: 24)
+            Label(title, systemImage: symbol).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .buttonStyle(ChunkyStyle(color: primary ? color : Color.white.opacity(0.16),
-                                 text: primary ? Theme.navy : .white))
+        .buttonStyle(KeyStyle(bg: primary ? bg : Theme.ghost, fg: Theme.ink, lip: primary ? lip : Theme.ghostLip))
         .disabled(!tello.connected)
-        .opacity(tello.connected ? 1 : 0.45)
+    }
+
+    private var stopKey: some View {
+        Button {
+            FileLog.shared.log("ui", "tap Stop")
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            tello.perform(.stop)
+        } label: {
+            Label("Stop", systemImage: "stop.fill").font(.headline)
+        }
+        .buttonStyle(KeyStyle(bg: Theme.ink, fg: Theme.cap, lip: .black))
+        .disabled(!tello.connected)
     }
 }
 
-/// Four-segment battery gauge: green, amber when low, red when critical.
-struct BatteryMeter: View {
+// MARK: Parts
+
+struct BatteryBars: View {
     let level: Int
 
     var body: some View {
         let filled = max(level > 0 ? 1 : 0, min(4, Int((Double(level) / 25).rounded(.up))))
-        let color: Color = level < 20 ? Theme.coral : (level < 50 ? Theme.sun : Theme.mint)
-        HStack(spacing: 6) {
+        let color: Color = level < 20 ? Color(hex: 0xFF6A4D) : (level < 50 ? Color(hex: 0xFFB020) : Theme.live)
+        HStack(spacing: 5) {
             HStack(spacing: 2) {
                 ForEach(0..<4, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(i < filled ? color : Color.white.opacity(0.2))
-                        .frame(width: 5, height: 12)
+                    Rectangle().fill(i < filled ? color : Color.white.opacity(0.25)).frame(width: 4, height: 10)
                 }
             }
-            Text("\(level)%").font(.subheadline.monospacedDigit().weight(.bold)).foregroundStyle(color)
+            Text("\(level)%")
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Battery \(level) percent")
+    }
+}
+
+/// Hardware-style speed fader: a slot, tick marks and a cap you drag. Snaps to steps of 10.
+struct SpeedFader: View {
+    @Binding var value: Double
+    private let capW: CGFloat = 22
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("SLOW").dataFont(11, .heavy).foregroundStyle(Theme.ink2)
+            GeometryReader { g in
+                let w = g.size.width
+                let x = (value - 20) / 80 * (w - capW) + capW / 2
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.ink).frame(height: 8)
+                    HStack(spacing: 0) {
+                        ForEach(0..<9, id: \.self) { i in
+                            Rectangle().fill(Theme.ink2).frame(width: 2, height: 6)
+                            if i < 8 { Spacer(minLength: 0) }
+                        }
+                    }
+                    .padding(.horizontal, capW / 2 - 1)
+                    .offset(y: 16)
+                    RoundedRectangle(cornerRadius: 7).fill(Theme.cap)
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.ink, lineWidth: 2))
+                        .overlay(Rectangle().fill(Theme.take).frame(width: 3).padding(.vertical, 6))
+                        .frame(width: capW, height: 32)
+                        .background(RoundedRectangle(cornerRadius: 7).fill(Theme.ink).offset(y: 3))
+                        .position(x: x, y: g.size.height / 2)
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0).onChanged { v in
+                        let f = min(max((v.location.x - capW / 2) / (w - capW), 0), 1)
+                        let stepped = ((20 + f * 80) / 10).rounded() * 10
+                        if stepped != value {
+                            value = stepped
+                            UISelectionFeedbackGenerator().selectionChanged()
+                        }
+                    }
+                )
+            }
+            .frame(height: 44)
+            Text("TURBO").dataFont(11, .heavy).foregroundStyle(Theme.ink2)
+            Text("\(Int(value))").dataFont(13, .heavy).foregroundStyle(Theme.ink).frame(width: 28, alignment: .trailing)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Speed")
+        .accessibilityValue("\(Int(value)) percent")
+        .accessibilityAdjustableAction { dir in
+            value = min(100, max(20, value + (dir == .increment ? 10 : -10)))
+        }
     }
 }
 
@@ -451,16 +553,18 @@ struct EmergencyButton: View {
     @State private var pressed = false
 
     var body: some View {
+        let size: CGFloat = compact ? 44 : 58
         VStack(spacing: 4) {
             ZStack {
-                Circle().fill(Theme.coral.opacity(0.35)).offset(y: pressed ? 0 : 5)
-                Circle().fill(pressed ? Color.white : Theme.coral).offset(y: pressed ? 4 : 0)
-                Image(systemName: "exclamationmark.octagon.fill")
-                    .font(compact ? .title3 : .title)
-                    .foregroundStyle(pressed ? Theme.coral : Color.white)
+                Circle().fill(Theme.redLip).offset(y: 5)
+                Circle().fill(Theme.red).offset(y: pressed ? 4 : 0)
+                Image(systemName: "exclamationmark")
+                    .font(.system(size: compact ? 20 : 26, weight: .heavy))
+                    .foregroundStyle(.white)
                     .offset(y: pressed ? 4 : 0)
             }
-            .frame(width: compact ? 52 : 64, height: compact ? 52 : 64)
+            .frame(width: size, height: size)
+            .padding(.bottom, 5)
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -472,10 +576,8 @@ struct EmergencyButton: View {
                     }
                     .onEnded { _ in pressed = false }
             )
-
             if !compact {
-                Text("Emergency").font(.caption2.weight(.heavy)).foregroundStyle(Theme.coral)
-                Text(soft ? "drop & catch" : "cuts motors").font(.caption2).foregroundStyle(.white.opacity(0.7))
+                Text(soft ? "E-STOP · SOFT" : "E-STOP").dataFont(10, .heavy).foregroundStyle(Theme.redText)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -496,27 +598,27 @@ struct ActionRow: View {
             HStack(spacing: 6) {
                 Image(systemName: action.heard == nil ? "hand.tap" : "mic.fill")
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Theme.ink2)
                 if let heard = action.heard {
-                    Text("“\(heard)”").foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                    Text("“\(heard)”").foregroundStyle(Theme.ink2).lineLimit(1)
                 }
-                Image(systemName: "arrow.right").font(.caption).foregroundStyle(.white.opacity(0.6))
-                Text(action.command).bold().foregroundStyle(.white)
+                Image(systemName: "arrow.right").font(.caption).foregroundStyle(Theme.ink2)
+                Text(action.command.uppercased()).foregroundStyle(Theme.ink)
                 Spacer(minLength: 4)
                 badge
             }
-            .font(.callout)
+            .dataFont(12)
             if showFailure, case .failed(let why) = action.state {
-                Text(why).font(.caption).foregroundStyle(Theme.coral)
+                Text(why).font(.caption).foregroundStyle(Theme.redText)
             }
         }
     }
 
     @ViewBuilder private var badge: some View {
         switch action.state {
-        case .sending: ProgressView().controlSize(.small).tint(Theme.cyan)
-        case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.mint)
-        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.coral)
+        case .sending: ProgressView().controlSize(.small)
+        case .ok: Image(systemName: "checkmark").font(.footnote.weight(.heavy)).foregroundStyle(Theme.ok)
+        case .failed: Image(systemName: "xmark").font(.footnote.weight(.heavy)).foregroundStyle(Theme.redText)
         }
     }
 }
@@ -572,12 +674,14 @@ struct LogSheet: View {
 
     private func color(for kind: TelloClient.LogLine.Kind) -> Color {
         switch kind {
-        case .sent: return Theme.mint
+        case .sent: return Theme.ok
         case .heard: return .primary
-        case .error: return Theme.coral
+        case .error: return Theme.redText
         }
     }
 }
+
+// MARK: Joystick
 
 /// Transparent UIKit view that follows one finger from touch-down to lift, even when the finger slides off the pad.
 struct TouchPad: UIViewRepresentable {
@@ -628,55 +732,61 @@ struct TouchPad: UIViewRepresentable {
     }
 }
 
-/// Virtual joystick: reports (x, y) in -1...1 while held (y up positive), springs back to 0 on release.
+/// Thumbstick in a recessed socket: rubber knob with ridges, direction glyphs at the four sides.
+/// Reports (x, y) in -1...1 while held (y up positive), springs back to 0 on release.
 /// The knob stays at the edge if the finger leaves the pad. With `lockAxis`, a drag sticks to one axis.
 struct Joystick: View {
     let title: String
-    let top: String
-    let bottom: String
+    let topIcon: String
+    let bottomIcon: String
     let leftIcon: String
     let rightIcon: String
-    var size: CGFloat = 148
+    var size: CGFloat = 136
+    var enabled = true
     var lockAxis = false
     let onChange: (CGFloat, CGFloat) -> Void
     @State private var offset: CGSize = .zero
     @State private var locked: Axis?
     @State private var held = false
-    private var knob: CGFloat { size * 0.34 }
+    private var knob: CGFloat { size * 0.42 }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
             ZStack {
-                Circle().fill(RadialGradient(colors: [Color.white.opacity(0.04), Color.white.opacity(0.16)],
-                                             center: .center, startRadius: 0, endRadius: size / 2))
-                Circle().strokeBorder(held ? Theme.cyan : Color.white.opacity(0.28), lineWidth: held ? 3 : 1.5)
-                Circle().stroke(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [2, 6]))
-                    .padding(size * 0.2)
-                Rectangle().fill(Color.white.opacity(0.10)).frame(width: 1, height: size - 28)
-                Rectangle().fill(Color.white.opacity(0.10)).frame(width: size - 28, height: 1)
-                Circle()
-                    .fill(RadialGradient(colors: [.white, Theme.cyan],
-                                         center: UnitPoint(x: 0.35, y: 0.3), startRadius: 2, endRadius: knob * 0.8))
-                    .frame(width: knob, height: knob)
-                    .scaleEffect(held ? 1.1 : 1)
-                    .shadow(color: held ? Theme.cyan.opacity(0.9) : .black.opacity(0.35), radius: held ? 14 : 4, y: held ? 0 : 2)
-                    .offset(offset)
+                Circle().fill(Theme.recess)
+                Circle().stroke(Color.black.opacity(0.14), lineWidth: 8).offset(y: 4).clipShape(Circle())
+                Circle().strokeBorder(Theme.edge, lineWidth: 3)
+                knobView.offset(offset)
             }
             .frame(width: size, height: size)
-            .shadow(color: held ? Theme.cyan.opacity(0.35) : .clear, radius: 18)
-            .overlay(alignment: .top) { edgeText(top).padding(.top, 8) }
-            .overlay(alignment: .bottom) { edgeText(bottom).padding(.bottom, 8) }
-            .overlay(alignment: .leading) { edgeIcon(leftIcon).padding(.leading, 10) }
-            .overlay(alignment: .trailing) { edgeIcon(rightIcon).padding(.trailing, 10) }
+            .overlay(alignment: .top) { glyph(topIcon).padding(.top, 9) }
+            .overlay(alignment: .bottom) { glyph(bottomIcon).padding(.bottom, 9) }
+            .overlay(alignment: .leading) { glyph(leftIcon).padding(.leading, 9) }
+            .overlay(alignment: .trailing) { glyph(rightIcon).padding(.trailing, 9) }
             .overlay { TouchPad(onChange: moved, onEnd: released) }
-            Text(title)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.white.opacity(0.85))
-                .shadow(color: .black.opacity(0.6), radius: 2)
+            Text(title.uppercased()).dataFont(10, .bold).foregroundStyle(Theme.ink2)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title) joystick")
         .accessibilityHint("Touch and drag to fly. Not available with VoiceOver; use voice commands.")
+    }
+
+    private var knobView: some View {
+        ZStack {
+            Circle().fill(enabled ? Color(hex: 0x2B2B2B) : Color(hex: 0x7A766B))
+            ForEach(0..<4, id: \.self) { i in
+                Circle().stroke(enabled ? Color(hex: 0x3B3B3B) : Color(hex: 0x8A867B), lineWidth: 2.5)
+                    .padding(CGFloat(i) * knob * 0.12 + 6)
+            }
+            Circle().strokeBorder(enabled ? Color(hex: 0x0D0D0D) : Color(hex: 0x5D594F), lineWidth: 3)
+        }
+        .frame(width: knob, height: knob)
+        .background(Circle().fill(enabled ? Color.black : Color(hex: 0x4A473F)).offset(y: 4))
+        .overlay { if held { Circle().stroke(Theme.take, lineWidth: 3).padding(-5) } }
+    }
+
+    private func glyph(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.ink2)
     }
 
     private func moved(_ p: CGPoint, _ viewSize: CGSize) {
@@ -703,13 +813,5 @@ struct Joystick: View {
         held = false
         withAnimation(.spring(duration: 0.18, bounce: 0.35)) { offset = .zero }
         onChange(0, 0)
-    }
-
-    private func edgeText(_ t: String) -> some View {
-        Text(t).font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.75))
-    }
-
-    private func edgeIcon(_ name: String) -> some View {
-        Image(systemName: name).font(.system(size: 14, weight: .bold)).foregroundStyle(.white.opacity(0.75))
     }
 }

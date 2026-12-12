@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Tello: theme proposals</title>
+<style>
+:root{ --ui: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace; }
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--ui);background:#0d1117;color:#e6edf3;padding:28px 20px 60px;min-height:100vh}
+h1{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.sub{color:#9aa7b4;margin:6px 0 18px;font-size:14px;max-width:70ch;line-height:1.5}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+.seg{display:inline-flex;background:#1b232d;border-radius:12px;padding:3px}
+.seg button{all:unset;cursor:pointer;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:700;color:#9aa7b4}
+.seg button.on{background:#2f81f7;color:#fff}
+.seg button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.grid{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+.card{display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:16px;font-weight:800}
+.card p{font-size:13px;color:#9aa7b4;max-width:34ch;line-height:1.45}
+.card.land p{max-width:60ch}
+
+/* ===== phone shell ===== */
+.phone{--w:380px;--h:760px;width:var(--w);height:var(--h);border-radius:46px;border:9px solid #000;position:relative;overflow:hidden;box-shadow:0 0 0 2px #2a313a,0 24px 60px rgba(0,0,0,.55);flex:none;user-select:none;touch-action:none}
+.phone.land{--w:760px;--h:362px}
+.phone::after{content:"";position:absolute;left:50%;top:9px;width:92px;height:26px;margin-left:-46px;border-radius:20px;background:#000;z-index:20}
+.phone.land::after{left:9px;top:50%;width:26px;height:92px;margin:-46px 0 0 0}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:11px;padding:46px 12px 12px}
+.land .screen{padding:0;display:block}
+
+/* ===== shared parts ===== */
+.video{position:relative;flex:1;min-height:120px;overflow:hidden;background:#000}
+.scene{position:absolute;inset:0;background:
+  radial-gradient(60px 60px at 78% 30%,#fff7d6 0,#fff7d600 70%),
+  linear-gradient(#b9d6ec 0 52%,#d2c1a6 52% 100%)}
+.scene::before{content:"";position:absolute;left:12%;top:26%;width:30%;height:32%;background:#e9f4ff;border:6px solid #8b7556;border-radius:4px}
+.scene::after{content:"";position:absolute;left:46%;bottom:16%;width:44%;height:20%;background:#6c7d94;border-radius:14px 14px 6px 6px}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:8px;z-index:3}
+.hud .sp{flex:1}
+.pill{display:flex;align-items:center;gap:7px;height:34px;padding:0 10px;font-size:12px;border-radius:99px;font-weight:800;font-size:13px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.off .dot{background:var(--bad)}
+.bat{display:flex;gap:2px}.bat i{width:5px;height:12px;border-radius:2px;background:var(--ok)}.bat i:last-child{opacity:.28}
+.ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ico svg,.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.caption{position:absolute;left:10px;right:10px;bottom:10px;padding:8px 12px;border-radius:14px;font-size:13px;font-weight:700;z-index:3;display:flex;gap:8px;align-items:center}
+.land .caption{left:auto;right:auto;position:static}
+.offmsg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:2;color:#fff;text-align:center;background:#000}
+.off .offmsg{display:flex}
+.offmsg b{font-size:18px}.offmsg span{font-size:12px;opacity:.8}
+
+.sticks{display:flex;align-items:flex-end;justify-content:space-between}
+.stickwrap{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800;opacity:.85}
+.pad{position:relative;width:128px;height:128px;border-radius:50%;touch-action:none;cursor:grab}
+.pad .k{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+.pad.held .k{transition:none}
+.pad span{position:absolute;font-size:10px;font-weight:900;letter-spacing:.06em;opacity:.8}
+.pad .u{top:8px;left:0;right:0;text-align:center}.pad .d{bottom:8px;left:0;right:0;text-align:center}
+.pad .l{left:10px;top:50%;margin-top:-7px}.pad .r{right:10px;top:50%;margin-top:-7px}
+.off .pad{opacity:.5}
+.emerg{display:flex;flex-direction:column;align-items:center;gap:3px;margin-bottom:22px;font-size:10px;font-weight:900}
+.emerg .eb{width:58px;height:58px;border-radius:50%;display:grid;place-items:center}
+.emerg .eb svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.speed{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900}
+.speed .tr{position:relative;flex:1;height:10px;border-radius:9px}
+.speed .tr i{position:absolute;left:0;top:0;bottom:0;width:50%;border-radius:9px}
+.speed .tr b{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%}
+.row{display:flex;gap:9px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:46px;font:800 14px var(--ui);white-space:nowrap;position:relative}
+.btn.mic{flex:3}.btn.lang{flex:0 0 64px}.btn.stop{flex:0 0 94px}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.land .video{position:absolute;inset:0;flex:none;min-height:0;border-radius:0}
+.land .sticks{position:absolute;inset:0;pointer-events:none}
+.land .stickwrap{position:absolute;bottom:10px;pointer-events:auto}
+.land .stickwrap.l{left:50px}.land .stickwrap.r{right:12px}
+.land .emerg{position:absolute;left:214px;bottom:14px;margin:0;pointer-events:auto;font-size:0}
+.land .emerg .eb{width:50px;height:50px}.land .emerg small{display:none}
+.land .speed{position:absolute;top:12px;left:236px;width:210px;z-index:4;font-size:11px}
+.land .hud{padding-left:48px}
+.land .microw{position:absolute;top:10px;right:142px;z-index:4;width:112px}
+.land .microw .btn{height:40px}
+.land .microw .btn.mic span{display:none}.land .microw .btn.mic{flex:0 0 46px}
+.land .flight{position:absolute;left:276px;right:176px;bottom:12px;z-index:4}
+.land .flight .btn{height:44px}
+.land .caption{position:absolute;left:276px;right:176px;bottom:68px}
+.land .hud .ico.hide-land{display:flex}
+.vid-note{position:absolute;right:10px;top:54px;font-size:10px;opacity:.0}
+
+/* ===== THEME 1: Sky Arcade (refined current) ===== */
+.t1{background:linear-gradient(#071733,#0d2a63 60%,#124a9a);color:#fff;--ok:#33d49a;--bad:#ff5d73;font-family:var(--ui)}
+.t1 .video{border-radius:24px;box-shadow:0 0 0 2px #3dd5f3,0 0 24px #3dd5f355}
+.land.t1 .video,.t1.land .video{border-radius:0;box-shadow:none}
+.t1 .pill,.t1 .ico,.t1 .caption{background:#000a;border:1px solid #ffffff2e;color:#fff}
+.t1 .pad{background:radial-gradient(circle,#ffffff0a,#ffffff29);border:2px solid #ffffff47}
+.t1 .pad.held{border-color:#3dd5f3;box-shadow:0 0 22px #3dd5f388}
+.t1 .pad .k{background:radial-gradient(circle at 35% 30%,#fff,#3dd5f3 75%);box-shadow:0 3px 8px #0006}
+.t1 .pad span{color:#fff}
+.t1 .eb{background:#ff5d73;color:#fff;box-shadow:0 5px 0 #8f2a3a}
+.t1 .eb:active{transform:translateY(4px);box-shadow:0 1px 0 #8f2a3a}
+.t1 .emerg{color:#ff5d73}.t1 .emerg small{color:#fff9;font-weight:700}
+.t1 .speed .tr{background:#ffffff26}.t1 .speed .tr i{background:#ffb020}.t1 .speed .tr b{background:#fff;box-shadow:0 2px 6px #0006}
+.t1 .btn{border-radius:16px;color:#071733;background:var(--c);box-shadow:0 5px 0 color-mix(in srgb,var(--c) 55%,#000),inset 0 8px 0 #ffffff2e;margin-bottom:5px}
+.t1 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.t1 .btn.mic{--c:#3dd5f3}.t1 .btn.take{--c:#ffb020}.t1 .btn.land{--c:#33d49a}.t1 .btn.stop{--c:#3dd5f3}
+.t1 .btn.ghost{--c:#1c3f7c;color:#fff;box-shadow:0 5px 0 #112a56;}
+.t1 .btn.lang{--c:#0b1f45;color:#fff;box-shadow:0 5px 0 #06122b}
+.t1 .btn[disabled]{--c:#23467f;color:#86a2d0;box-shadow:0 5px 0 #162f58;cursor:not-allowed}
+.t1 .btn[disabled]:active{transform:none}
+.t1 .caption b{color:#33d49a}
+
+/* ===== THEME 2: Neon HUD ===== */
+.t2{background:#04050b;background-image:linear-gradient(#00f0ff0d 1px,transparent 1px),linear-gradient(90deg,#00f0ff0d 1px,transparent 1px);background-size:22px 22px;color:#bff8ff;--ok:#00f0a8;--bad:#ff2bd6;font-family:var(--mono)}
+.t2 .video{border:1.5px solid #00f0ff;border-radius:6px;box-shadow:0 0 18px #00f0ff55,inset 0 0 24px #00f0ff22}
+.t2.land .video{border:none;border-radius:0;box-shadow:none}
+.t2 .video::before,.t2 .video::after{content:"";position:absolute;width:26px;height:26px;z-index:4;border:3px solid #00f0ff;pointer-events:none}
+.t2 .video::before{left:8px;bottom:8px;border-right:none;border-top:none}.t2 .video::after{right:8px;bottom:8px;border-left:none;border-top:none}
+.t2 .scene{filter:saturate(.35) hue-rotate(150deg) brightness(.75)}
+.t2 .pill,.t2 .ico,.t2 .caption{background:#020812cc;border:1.5px solid #00f0ff;color:#00f0ff;text-transform:uppercase;letter-spacing:.08em;box-shadow:0 0 12px #00f0ff44}
+.t2 .pill,.t2 .caption{border-radius:6px}.t2 .ico{border-radius:6px}
+.t2 .pad{background:radial-gradient(circle,transparent 56%,#00f0ff14 57%,transparent 58%),radial-gradient(circle,transparent 30%,#00f0ff10 31%,transparent 32%);border:1.5px solid #00f0ff;box-shadow:0 0 18px #00f0ff44,inset 0 0 18px #00f0ff22}
+.t2 .pad.held{border-color:#ff2bd6;box-shadow:0 0 26px #ff2bd699,inset 0 0 18px #ff2bd633}
+.t2 .pad .k{background:#00f0ff;box-shadow:0 0 22px #00f0ff,inset 0 0 0 6px #04050b,inset 0 0 0 8px #00f0ff;border-radius:50%}
+.t2 .pad.held .k{background:#ff2bd6;box-shadow:0 0 26px #ff2bd6,inset 0 0 0 6px #04050b,inset 0 0 0 8px #ff2bd6}
+.t2 .pad span{color:#00f0ff;font-size:9px}
+.t2 .eb{border:2px solid #ff2bd6;color:#ff2bd6;box-shadow:0 0 18px #ff2bd699,inset 0 0 14px #ff2bd633;background:#1a0415;border-radius:10px}
+.t2 .eb:active{background:#ff2bd6;color:#04050b}
+.t2 .emerg{color:#ff2bd6;letter-spacing:.1em;text-transform:uppercase}.t2 .emerg small{color:#ff2bd699}
+.t2 .speed{color:#00f0ff;letter-spacing:.08em}
+.t2 .speed .tr{background:#00f0ff22;border-radius:2px;height:6px}.t2 .speed .tr i{background:#00f0ff;box-shadow:0 0 10px #00f0ff;border-radius:2px}.t2 .speed .tr b{background:#04050b;border:2px solid #00f0ff;border-radius:4px;box-shadow:0 0 10px #00f0ff}
+.t2 .btn{border-radius:8px;border:1.5px solid var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 10%,#04050b);text-transform:uppercase;letter-spacing:.1em;font-size:12px;box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent),inset 0 0 12px color-mix(in srgb,var(--c) 18%,transparent)}
+.t2 .btn:active{background:var(--c);color:#04050b}
+.t2 .btn.mic{--c:#00f0ff}.t2 .btn.take{--c:#ffe600}.t2 .btn.land{--c:#00f0a8}.t2 .btn.stop{--c:#00f0ff}
+.t2 .btn.ghost{--c:#4e6a78;box-shadow:none}
+.t2 .btn.lang{--c:#00f0ff}
+.t2 .btn[disabled]{--c:#3b4a55;box-shadow:none;background:#0a0f16;cursor:not-allowed}
+.t2 .btn[disabled]:active{background:#0a0f16;color:var(--c)}
+.t2 .caption b{color:#00f0a8}
+
+/* ===== THEME 3: Toy Pop (light, thick outlines) ===== */
+.t3{background:#fff1c9;background-image:radial-gradient(#ffd98a 2px,transparent 2.5px);background-size:18px 18px;color:#1b1b3a;--ok:#2fbf8f;--bad:#ff4f7b;--ink:#1b1b3a;font-family:var(--ui)}
+.t3 .video{border-radius:30px;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+.t3.land .video{border:none;border-radius:0;box-shadow:none}
+.t3 .pill,.t3 .ico,.t3 .caption{background:#fff;border:3px solid var(--ink);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.t3 .caption{border-radius:16px}
+.t3 .pad{background:#fff;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+.t3 .pad.held{background:#ffe9a8}
+.t3 .pad .k{background:#ff6b9d;border:4px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.t3 .pad span{color:var(--ink);opacity:1}
+.t3 .stickwrap{opacity:1;color:var(--ink)}
+.t3 .eb{background:#ff4f7b;color:#fff;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+.t3 .eb:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.t3 .emerg{color:var(--ink)}.t3 .emerg small{opacity:.7}
+.t3 .speed .tr{background:#fff;border:3px solid var(--ink);height:14px}.t3 .speed .tr i{background:#ffd23f;border-radius:9px 0 0 9px;border-right:3px solid var(--ink);top:-3px;bottom:-3px;left:-3px}.t3 .speed .tr b{background:#fff;border:4px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+.t3 .btn{border-radius:18px;border:4px solid var(--ink);background:var(--c);color:var(--ink);box-shadow:0 5px 0 var(--ink);margin-bottom:5px}
+.t3 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.t3 .btn.mic{--c:#4d9de0}.t3 .btn.take{--c:#ffd23f}.t3 .btn.land{--c:#3bceac}.t3 .btn.stop{--c:#fff}
+.t3 .btn.ghost{--c:#fff}.t3 .btn.lang{--c:#fff}
+.t3 .btn[disabled]{--c:#e7e0cc;color:#8d8777;border-color:#8d8777;box-shadow:0 5px 0 #8d8777;cursor:not-allowed}
+.t3 .btn[disabled]:active{transform:none}
+.t3 .scene{filter:saturate(1.2)}
+
+/* ===== THEME 4: Synthwave Sunset ===== */
+.t4{background:linear-gradient(#12002b 0,#2a0a52 45%,#8f1e86 75%,#ff3d8b 100%);color:#fff;--ok:#2cf5c3;--bad:#ff4d6d;font-family:var(--ui)}
+.t4::before{content:"";position:absolute;left:-10%;right:-10%;bottom:0;height:34%;background:linear-gradient(#ff3d8b00,#ff3d8b44),repeating-linear-gradient(90deg,#ff7ad955 0 1px,transparent 1px 34px),repeating-linear-gradient(#ff7ad955 0 1px,transparent 1px 22px);transform:perspective(220px) rotateX(48deg);transform-origin:bottom;pointer-events:none}
+.t4 .video{border-radius:22px;border:2px solid #ff7ad9;box-shadow:0 0 28px #ff3d8b88,0 0 0 5px #ffffff10}
+.t4.land .video{border:none;border-radius:0;box-shadow:none}
+.t4 .scene{filter:hue-rotate(250deg) saturate(1.4) brightness(.8)}
+.t4 .pill,.t4 .ico,.t4 .caption{background:#1b0638b8;border:1.5px solid #ff7ad9aa;color:#fff;box-shadow:0 0 14px #ff3d8b55;backdrop-filter:blur(6px)}
+.t4 .pad{background:radial-gradient(circle,#ffffff08,#ff7ad930);border:2px solid #ff7ad9;box-shadow:0 0 22px #ff3d8b66,inset 0 0 22px #ff3d8b33}
+.t4 .pad.held{border-color:#2cf5c3;box-shadow:0 0 28px #2cf5c3aa,inset 0 0 22px #2cf5c344}
+.t4 .pad .k{background:linear-gradient(160deg,#ffd0f4,#ff3d8b 55%,#7a1fd1);box-shadow:0 0 20px #ff3d8bcc,inset 0 2px 0 #fff9}
+.t4 .pad span{color:#ffd0f4}
+.t4 .eb{background:linear-gradient(#ff6d4d,#ff1f5a);color:#fff;box-shadow:0 0 24px #ff1f5acc,inset 0 2px 0 #fff6}
+.t4 .eb:active{transform:scale(.94)}
+.t4 .emerg{color:#ff9bb6}.t4 .emerg small{color:#fff9}
+.t4 .speed .tr{background:#ffffff26}.t4 .speed .tr i{background:linear-gradient(90deg,#2cf5c3,#ff3d8b);box-shadow:0 0 12px #ff3d8b}.t4 .speed .tr b{background:#fff;box-shadow:0 0 14px #ff3d8b}
+.t4 .btn{border-radius:99px;color:#1a0233;background:var(--g);box-shadow:0 0 22px var(--gl),inset 0 2px 0 #fff7}
+.t4 .btn:active{transform:scale(.96)}
+.t4 .btn.mic{--g:linear-gradient(90deg,#2cf5c3,#35c4ff);--gl:#2cf5c388}
+.t4 .btn.take{--g:linear-gradient(90deg,#ffb347,#ff3d8b);--gl:#ff3d8b99;color:#fff}
+.t4 .btn.land{--g:linear-gradient(90deg,#2cf5c3,#7a8bff);--gl:#2cf5c388}
+.t4 .btn.stop,.t4 .btn.ghost{--g:#ffffff1f;--gl:transparent;color:#fff;border:1.5px solid #ffffff55}
+.t4 .btn.lang{--g:#1b0638b8;--gl:transparent;color:#fff;border:1.5px solid #ff7ad9aa}
+.t4 .btn[disabled]{--g:#3a1763;--gl:transparent;color:#a889d6;box-shadow:none;border:1.5px solid #5b2a93;cursor:not-allowed}
+.t4 .btn[disabled]:active{transform:none}
+
+/* ===== THEME 5: Ace Pilot (angular, tactical) ===== */
+.t5{background:#0b0f14;background-image:linear-gradient(135deg,#ffb4000a 25%,transparent 25% 50%,#ffb4000a 50% 75%,transparent 75%);background-size:14px 14px;color:#eaeef3;--ok:#7dff6a;--bad:#ff5a36;font-family:var(--ui)}
+.t5 .video{border:2px solid #2a3340;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+.t5.land .video{border:none;clip-path:none}
+.t5 .video .scene{filter:grayscale(.35) contrast(1.05) brightness(.85)}
+.t5 .video::before{content:"";position:absolute;z-index:3;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;background:linear-gradient(#ffb400,#ffb400) center/2px 14px no-repeat,linear-gradient(#ffb400,#ffb400) center/14px 2px no-repeat;border:1.5px solid #ffb40088;border-radius:50%;pointer-events:none}
+.t5 .pill,.t5 .ico,.t5 .caption{background:#0b0f14d9;border:1.5px solid #ffb400;color:#ffb400;text-transform:uppercase;letter-spacing:.05em;font-weight:900;font-size:12px;border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.t5 .ico{border-radius:0}
+.t5 .pad{background:repeating-conic-gradient(#ffb40022 0 2deg,transparent 2deg 15deg);border:2px solid #ffb400;box-shadow:inset 0 0 0 10px #0b0f14,inset 0 0 0 11px #ffb40055}
+.t5 .pad.held{background:repeating-conic-gradient(#ffb40055 0 2deg,transparent 2deg 15deg)}
+.t5 .pad .k{background:#ffb400;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:0}
+.t5 .pad span{color:#ffb400}
+.t5 .eb{background:#ff5a36;color:#0b0f14;border-radius:0;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.t5 .eb:active{background:#fff}
+.t5 .emerg{color:#ff5a36;letter-spacing:.12em;text-transform:uppercase}.t5 .emerg small{color:#9aa7b4}
+.t5 .speed{color:#ffb400;letter-spacing:.12em;text-transform:uppercase}
+.t5 .speed .tr{background:repeating-linear-gradient(90deg,#ffb40033 0 4px,transparent 4px 8px);height:12px}.t5 .speed .tr i{background:repeating-linear-gradient(90deg,#ffb400 0 4px,transparent 4px 8px)}.t5 .speed .tr b{background:#ffb400;clip-path:polygon(50% 0,100% 100%,0 100%);height:22px;margin-top:-4px;border-radius:0}
+.t5 .btn{border-radius:0;background:var(--c);color:#0b0f14;text-transform:uppercase;letter-spacing:.12em;font-weight:900;font-size:12px;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);border-left:6px solid #0b0f1466}
+.t5 .btn:active{filter:brightness(1.25)}
+.t5 .btn.mic{--c:#ffb400}.t5 .btn.take{--c:#ffb400}.t5 .btn.land{--c:#7dff6a}.t5 .btn.stop{--c:#2a3340;color:#eaeef3}
+.t5 .btn.ghost{--c:#1b2430;color:#eaeef3}.t5 .btn.lang{--c:#1b2430;color:#ffb400}
+.t5 .btn[disabled]{--c:#141a22;color:#4f5b69;cursor:not-allowed}
+.t5 .btn[disabled]:active{filter:none}
+.t5 .caption b{color:#7dff6a}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="hand" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+  <symbol id="log" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="M12 8v5M12 16h.01"/></symbol>
+  <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></symbol>
+  <symbol id="wave" viewBox="0 0 24 24"><path d="M4 12v0M8 8v8M12 4v16M16 8v8M20 12v0"/></symbol>
+</svg>
+
+<h1>Smart Tello: five theme proposals</h1>
+<p class="sub">Same layout and controls in every theme; only the visual world changes. Drag the sticks, press the buttons, and flip the toggles to compare. "Offline" shows the disabled state, now drawn flat and crisp instead of faded (the blur you saw on Take off).</p>
+
+<div class="bar">
+  <div class="seg" role="group" aria-label="Orientation"><button class="on" data-o="p">Portrait</button><button data-o="l">Landscape</button></div>
+  <div class="seg" role="group" aria-label="Drone state"><button class="on" data-s="ground">On ground</button><button data-s="fly">Flying</button><button data-s="off">Offline</button></div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<template id="tpl">
+  <div class="card">
+    <h2></h2><p></p>
+    <div class="phone">
+      <div class="screen">
+        <div class="video">
+          <div class="scene"></div>
+          <div class="offmsg"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#wifi"/></svg><b>Not connected</b><span>Join the TELLO-… Wi-Fi in Settings</span></div>
+          <div class="hud">
+            <div class="pill"><i class="dot"></i><span class="st">On ground</span><span class="bat"><i></i><i></i><i></i><i></i></span><span>82%</span></div>
+            <div class="sp"></div>
+            <div class="ico"><svg><use href="#cam"/></svg></div>
+            <div class="ico"><svg><use href="#log"/></svg></div>
+            <div class="ico"><svg><use href="#gear"/></svg></div>
+          </div>
+          <div class="caption"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><use href="#wave"/></svg><span>“take off” → <b>take off ✓</b></span></div>
+        </div>
+        <div class="sticks">
+          <div class="stickwrap l"><div class="pad" data-lock="1"><span class="u">UP</span><span class="d">DOWN</span><span class="l">⟲</span><span class="r">⟳</span><div class="k"></div></div>Altitude · turn</div>
+          <div class="emerg"><div class="eb"><svg><use href="#warn"/></svg></div>EMERGENCY<small>cuts motors</small></div>
+          <div class="stickwrap r"><div class="pad"><span class="u">FORWARD</span><span class="d">BACK</span><span class="l">←</span><span class="r">→</span><div class="k"></div></div>Move · sideways</div>
+        </div>
+        <div class="speed"><span>SLOW</span><div class="tr"><i></i><b></b></div><span>TURBO 50%</span></div>
+        <div class="row microw"><button class="btn mic"><svg><use href="#mic"/></svg><span>Voice commands</span></button><button class="btn lang"><svg><use href="#globe"/></svg>EN</button></div>
+        <div class="row flight"><button class="btn take"><svg><use href="#up"/></svg>Take off</button><button class="btn land ghost"><svg><use href="#down"/></svg>Land</button><button class="btn stop"><svg><use href="#hand"/></svg>Stop</button></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+const themes=[
+ ["t1","1 · Sky Arcade","Today's look, sharpened: chunky arcade buttons on a lip, cyan glow, amber and mint accents. Friendly and bright."],
+ ["t2","2 · Neon HUD","Fighter-jet display: black glass, neon outlines, mono caps, corner brackets. Cool and technical, still playful."],
+ ["t3","3 · Toy Pop","Light, sticker-style: thick ink outlines, candy colours, hard shadows. The most joyful, daytime-friendly."],
+ ["t4","4 · Synthwave Sunset","Purple-to-pink dusk, grid horizon, glowing pill buttons. Stylish and bold, very game-like."],
+ ["t5","5 · Ace Pilot","Tactical cockpit: slate and amber, cut corners, crosshair, tick-mark gauges. Serious fun, like a flight sim."]
+];
+const grid=document.getElementById('grid'),tpl=document.getElementById('tpl');
+themes.forEach(([c,n,d])=>{
+  const el=tpl.content.cloneNode(true),card=el.querySelector('.card'),ph=el.querySelector('.phone');
+  el.querySelector('h2').textContent=n; el.querySelector('p').textContent=d; ph.classList.add(c); grid.appendChild(el);
+});
+const phones=[...document.querySelectorAll('.phone')];
+const q=new URLSearchParams(location.search);
+let orient=q.get('o')||'p',state=q.get('s')||'ground';
+function apply(){
+  phones.forEach(p=>{
+    p.classList.toggle('land',orient==='l'); p.classList.toggle('off',state==='off');
+    const fly=state==='fly',off=state==='off';
+    p.querySelector('.st').textContent=off?'Offline':(fly?'Flying':'On ground');
+    p.querySelector('.hud .bat').style.display=off?'none':'flex';
+    p.querySelector('.hud .pill span:last-child').style.display=off?'none':'inline';
+    const take=p.querySelector('.take'),land=p.querySelector('.land'),stop=p.querySelector('.stop');
+    take.classList.toggle('ghost',fly); land.classList.toggle('ghost',!fly);
+    [take,land,stop].forEach(b=>b.disabled=off);
+    p.querySelector('.caption').style.display=off?'none':'flex';
+  });
+  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('land',orient==='l'));
+}
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{orient=b.dataset.o;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));apply()});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{state=b.dataset.s;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));apply()});
+// sticks
+document.querySelectorAll('.pad').forEach(pad=>{
+  const k=pad.querySelector('.k');let lock=null;
+  const move=e=>{const r=pad.getBoundingClientRect(),R=(r.width-k.offsetWidth)/2;let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    if(pad.dataset.lock){if(!lock&&Math.hypot(dx,dy)>R*.25)lock=Math.abs(dx)>Math.abs(dy)?'h':'v';if(lock==='h')dy=0;else if(lock==='v')dx=0;else{dx=0;dy=0}}
+    const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}k.style.transform=`translate(${dx}px,${dy}px)`};
+  pad.addEventListener('pointerdown',e=>{if(state==='off')return;pad.setPointerCapture(e.pointerId);pad.classList.add('held');move(e)});
+  pad.addEventListener('pointermove',e=>{if(pad.classList.contains('held'))move(e)});
+  const up=()=>{pad.classList.remove('held');lock=null;k.style.transform=''};
+  pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+});
+document.querySelectorAll('[data-o]').forEach(b=>b.classList.toggle('on',b.dataset.o===orient));
+document.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===state));
+apply();
+</script>
+</body>
+</html>

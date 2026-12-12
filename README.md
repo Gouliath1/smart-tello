@@ -7,7 +7,7 @@ Native iPhone app to fly a DJI/Ryze Tello with joysticks, offline voice commands
 - **Joysticks:** two on-screen sticks like the official app. The left stick is altitude and turn, the right is forward/back and sideways. A finger that slides off the pad keeps controlling.
 - **Voice:** on-device speech recognition, so it works on the Tello's Wi-Fi with no internet. English and French.
 - **Live video:** H.264 from the drone. Turn the phone sideways for a full-screen view with the sticks over the picture.
-- **Game-style UI:** chunky arcade buttons, a battery gauge, and Liftoff / Landed pop-ups.
+- **Pocket Pilot UI:** a handheld-controller look with rubber thumbsticks, physical keys, a speed fader, a flight timer, an altitude ladder, and Liftoff / Landed pop-ups. Design mockups are in `design/`.
 - **Safety:** Emergency cuts the motors on touch. An experimental soft emergency tries to restart the blades just above the floor.
 - **Logs:** every command and reply is logged, with a share button for the log file.
 
