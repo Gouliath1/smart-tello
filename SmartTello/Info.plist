@@ -24,6 +24,8 @@
 	<string>Sends flight commands to the Tello drone on its Wi-Fi network.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Listens for voice commands to fly the drone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Saves photos and videos from the drone's camera to your library.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turns your spoken commands into drone commands.</string>
 	<key>UILaunchScreen</key>

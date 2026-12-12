@@ -91,6 +91,37 @@ private struct KeyButtonBody: View {
     }
 }
 
+/// Round key with the same hard lip as the rectangular ones.
+struct RoundKeyStyle: ButtonStyle {
+    let bg: Color
+    let lip: Color
+    var size: CGFloat = 46
+
+    func makeBody(configuration: Configuration) -> some View {
+        RoundKeyBody(configuration: configuration, bg: bg, lip: lip, size: size)
+    }
+}
+
+private struct RoundKeyBody: View {
+    let configuration: ButtonStyleConfiguration
+    let bg: Color
+    let lip: Color
+    let size: CGFloat
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        let down = configuration.isPressed && enabled
+        ZStack {
+            Circle().fill(enabled ? lip : Theme.disLip).offset(y: 4)
+            Circle().fill(enabled ? bg : Theme.dis).offset(y: down ? 3 : 0)
+            configuration.label.offset(y: down ? 3 : 0).opacity(enabled ? 1 : 0.4)
+        }
+        .frame(width: size, height: size)
+        .padding(.bottom, 4)
+        .animation(.easeOut(duration: 0.06), value: configuration.isPressed)
+    }
+}
+
 struct Banner: Equatable, Identifiable {
     let id = UUID()
     let text: String
@@ -111,6 +142,9 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var banner: Banner?
     @State private var flightStart: Date?
+    @State private var isLandscape = false
+    @State fileprivate var flash = false
+    @AppStorage("fullVideo") private var fullVideo = false  // landscape: video behind the controls
 
     var body: some View {
         GeometryReader { geo in
@@ -126,6 +160,9 @@ struct ContentView: View {
                 }
             }
             .statusBarHidden(landscape)
+            .onAppear { isLandscape = landscape; applyGravity() }
+            .onChange(of: landscape) { _, v in isLandscape = v; applyGravity() }
+            .onChange(of: fullVideo) { _, _ in applyGravity() }
         }
         .preferredColorScheme(.light)
         .fontDesign(.rounded)
@@ -135,13 +172,20 @@ struct ContentView: View {
             tello.onReset = { video.restart() }
             video.start()
             tello.start()
-            speech.onIntent = { intent, heard in tello.perform(intent, heard: heard) }
+            speech.onIntent = { intent, heard in
+                switch intent {
+                case .photo: tello.perform(intent, heard: heard); takePhoto()
+                case .record(let on): tello.perform(intent, heard: heard); setRecording(on)
+                default: tello.perform(intent, heard: heard)
+                }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 tello.appBecameActive()
             } else {
                 tello.releaseAll()  // never keep moving while backgrounded
+                if video.recording { setRecording(false) }  // close the file so it isn't lost
             }
         }
         .onChange(of: tello.flying) { _, up in
@@ -158,6 +202,57 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) { SettingsSheet(tello: tello) }
         .persistentSystemOverlays(.hidden)      // hide the home indicator...
         .defersSystemGestures(on: .bottom)      // ...so a drag near the bottom edge isn't taken by iOS
+    }
+
+    /// Full-screen video fills the screen (crops the edges); the framed picture shows all of it.
+    private func applyGravity() {
+        video.view.displayLayer.videoGravity = (isLandscape && fullVideo) ? .resizeAspectFill : .resizeAspect
+    }
+
+    // MARK: Camera
+
+    private func takePhoto() {
+        guard video.hasVideo else {
+            show(Banner(text: "No video yet", symbol: "video.slash", color: Theme.cap, lip: Theme.capLip))
+            return
+        }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        withAnimation(.easeOut(duration: 0.05)) { flash = true }
+        Task {
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            withAnimation(.easeOut(duration: 0.25)) { flash = false }
+        }
+        video.snapshot { image in
+            guard let image else {
+                show(Banner(text: "No video yet", symbol: "video.slash", color: Theme.cap, lip: Theme.capLip))
+                return
+            }
+            MediaSaver.save(image: image) { ok in
+                show(ok ? Banner(text: "Photo saved", symbol: "photo.fill", color: Theme.cap, lip: Theme.capLip)
+                        : Banner(text: "Allow Photos access", symbol: "lock.fill", color: Theme.red, lip: Theme.redLip))
+            }
+        }
+    }
+
+    private func setRecording(_ on: Bool) {
+        if on {
+            guard !video.recording else { return }
+            guard video.hasVideo else {
+                show(Banner(text: "No video yet", symbol: "video.slash", color: Theme.cap, lip: Theme.capLip))
+                return
+            }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            video.startRecording()
+        } else {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            video.stopRecording { url in
+                guard let url else { return }
+                MediaSaver.saveVideo(at: url) { ok in
+                    show(ok ? Banner(text: "Video saved", symbol: "film.fill", color: Theme.cap, lip: Theme.capLip)
+                            : Banner(text: "Allow Photos access", symbol: "lock.fill", color: Theme.red, lip: Theme.redLip))
+                }
+            }
+        }
     }
 
     private func show(_ b: Banner) {
@@ -203,42 +298,53 @@ struct ContentView: View {
         .padding(.vertical, 8)
     }
 
-    /// Landscape = handheld console: the picture sits in the middle, the controls in the wings, nothing covers the video.
+    /// Landscape = handheld console: the picture sits in the middle and the controls in the wings.
+    /// In full-video mode the picture fills the screen behind the controls.
     private var landscapeLayout: some View {
-        HStack(alignment: .top, spacing: 10) {
-            VStack(spacing: 6) {
-                HStack(spacing: 8) {
-                    micKey(title: "Voice", compact: true)
-                    languageKey.frame(width: 62)
+        let full = fullVideo
+        return ZStack {
+            if full { videoFeed.ignoresSafeArea() }
+            HStack(alignment: .top, spacing: 10) {
+                VStack(spacing: 6) {
+                    HStack(spacing: 8) {
+                        micKey(title: "Voice", compact: true)
+                        languageKey.frame(width: 62)
+                    }
+                    Spacer(minLength: 0)
+                    leftStick(size: 132, showTitle: !full)
+                    Spacer(minLength: 0)
+                    flightKey("Take off", "arrow.up", .takeoff, bg: Theme.take, lip: Theme.takeLip, primary: !tello.flying)
                 }
-                Spacer(minLength: 0)
-                leftStick(size: 132)
-                Spacer(minLength: 0)
-                flightKey("Take off", "arrow.up", .takeoff, bg: Theme.take, lip: Theme.takeLip, primary: !tello.flying)
-            }
-            .frame(width: 176)
+                .frame(width: 176)
 
-            VStack(spacing: 4) {
-                videoBezel
-                    .aspectRatio(4.0 / 3.0, contentMode: .fit)
-                    .frame(maxHeight: .infinity)
-                SpeedFader(value: $tello.speed)
-            }
-
-            VStack(spacing: 6) {
-                HStack(spacing: 8) {
-                    EmergencyButton(soft: tello.softEmergency, compact: true) { tello.perform(.emergency) }
-                    stopKey.frame(width: 76)
+                VStack(spacing: 4) {
+                    if full {
+                        Color.clear.hudOverlays(self).frame(maxHeight: .infinity)
+                    } else {
+                        videoBezel
+                            .aspectRatio(4.0 / 3.0, contentMode: .fit)
+                            .frame(maxHeight: .infinity)
+                    }
+                    SpeedFader(value: $tello.speed)
+                        .padding(.horizontal, full ? 12 : 0)
+                        .background(Capsule().fill(full ? Theme.body.opacity(0.92) : .clear))
                 }
-                Spacer(minLength: 0)
-                rightStick(size: 132)
-                Spacer(minLength: 0)
-                flightKey("Land", "arrow.down", .land, bg: Theme.land, lip: Theme.landLip, primary: tello.flying)
+
+                VStack(spacing: 6) {
+                    HStack(spacing: 8) {
+                        EmergencyButton(soft: tello.softEmergency, compact: true) { tello.perform(.emergency) }
+                        stopKey.frame(width: 76)
+                    }
+                    Spacer(minLength: 0)
+                    rightStick(size: 132, showTitle: !full)
+                    Spacer(minLength: 0)
+                    flightKey("Land", "arrow.down", .land, bg: Theme.land, lip: Theme.landLip, primary: tello.flying)
+                }
+                .frame(width: 176)
             }
-            .frame(width: 176)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 8)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 8)
     }
 
     // MARK: Video + HUD
@@ -252,15 +358,17 @@ struct ContentView: View {
         }
     }
 
-    private var videoContent: some View {
+    /// The picture itself plus the offline / waiting states.
+    private var videoFeed: some View {
         ZStack {
             Color.black
             if tello.cameraOn { VideoSurface(view: video.view) }
             placeholder
         }
-        .overlay(alignment: .topLeading) { hud.padding(8) }
-        .overlay(alignment: .leading) { ladder }
-        .overlay(alignment: .bottom) { caption.padding(8) }
+    }
+
+    private var videoContent: some View {
+        videoFeed.hudOverlays(self)
     }
 
     @ViewBuilder private var placeholder: some View {
@@ -286,7 +394,7 @@ struct ContentView: View {
         }
     }
 
-    private var hud: some View {
+    fileprivate var hud: some View {
         HStack(spacing: 5) {
             chip {
                 Circle().fill(tello.connected ? Theme.live : Theme.red).frame(width: 8, height: 8)
@@ -294,6 +402,15 @@ struct ContentView: View {
             }
             if tello.connected, let b = tello.battery {
                 chip { BatteryBars(level: b) }
+            }
+            if video.recording, let start = video.recordStart {
+                chip {
+                    Circle().fill(Theme.red).frame(width: 8, height: 8)
+                    TimelineView(.periodic(from: start, by: 1)) { ctx in
+                        let t = max(0, Int(ctx.date.timeIntervalSince(start)))
+                        Text(String(format: "REC %02d:%02d", t / 60, t % 60))
+                    }
+                }
             }
             if tello.flying, let start = flightStart {
                 chip {
@@ -304,6 +421,12 @@ struct ContentView: View {
                 }
             }
             Spacer(minLength: 0)
+            if isLandscape {
+                squareButton(fullVideo ? "Framed video" : "Full-screen video",
+                             fullVideo ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { fullVideo.toggle() }
+                }
+            }
             squareButton("Toggle camera", tello.cameraOn ? "video.fill" : "video.slash") { tello.setCamera(!tello.cameraOn) }
             squareButton("Show log", "list.bullet") { showLog = true }
             squareButton("Settings", "gearshape.fill") { showSettings = true }
@@ -336,8 +459,33 @@ struct ContentView: View {
         .accessibilityLabel(label)
     }
 
+    /// Photo and record keys down the right edge of the picture, like a camera app.
+    fileprivate var captureKeys: some View {
+        VStack(spacing: 14) {
+            Button { takePhoto() } label: {
+                Circle().strokeBorder(Theme.ink, lineWidth: 3).padding(9)
+                    .overlay(Circle().fill(Theme.ink).padding(15))
+            }
+            .buttonStyle(RoundKeyStyle(bg: Theme.cap, lip: Theme.capLip))
+            .accessibilityLabel("Take photo")
+
+            Button { setRecording(!video.recording) } label: {
+                if video.recording {
+                    RoundedRectangle(cornerRadius: 3).fill(Theme.red).frame(width: 16, height: 16)
+                } else {
+                    Circle().fill(Theme.red).frame(width: 20, height: 20)
+                }
+            }
+            .buttonStyle(RoundKeyStyle(bg: video.recording ? Theme.ink : Theme.cap,
+                                       lip: video.recording ? .black : Theme.capLip))
+            .accessibilityLabel(video.recording ? "Stop recording" : "Start recording")
+        }
+        .disabled(!video.hasVideo && !video.recording)
+        .padding(.trailing, 10)
+    }
+
     /// Altitude ladder: ticks down the left edge with a tag that rides at the drone's height (0 to 3 m).
-    @ViewBuilder private var ladder: some View {
+    @ViewBuilder fileprivate var ladder: some View {
         if tello.flying, let h = tello.heightCm {
             GeometryReader { g in
                 let frac = 1 - min(Double(h), 300) / 300
@@ -377,7 +525,7 @@ struct ContentView: View {
     }
 
     /// Live transcript while listening, and always the last command with the drone's answer.
-    @ViewBuilder private var caption: some View {
+    @ViewBuilder fileprivate var caption: some View {
         let last = tello.actions.first
         if speech.listening || last != nil {
             VStack(alignment: .leading, spacing: 4) {
@@ -401,16 +549,16 @@ struct ContentView: View {
 
     // MARK: Controls
 
-    private func leftStick(size: CGFloat) -> some View {
+    private func leftStick(size: CGFloat, showTitle: Bool = true) -> some View {
         Joystick(title: "Altitude · turn", topIcon: "chevron.up", bottomIcon: "chevron.down",
                  leftIcon: "arrow.counterclockwise", rightIcon: "arrow.clockwise",
-                 size: size, enabled: tello.connected, lockAxis: true) { tello.setLeftStick($0, $1) }
+                 size: size, showTitle: showTitle, enabled: tello.connected, lockAxis: true) { tello.setLeftStick($0, $1) }
     }
 
-    private func rightStick(size: CGFloat) -> some View {
+    private func rightStick(size: CGFloat, showTitle: Bool = true) -> some View {
         Joystick(title: "Move · sideways", topIcon: "chevron.up", bottomIcon: "chevron.down",
                  leftIcon: "arrow.left", rightIcon: "arrow.right",
-                 size: size, enabled: tello.connected) { tello.setRightStick($0, $1) }
+                 size: size, showTitle: showTitle, enabled: tello.connected) { tello.setRightStick($0, $1) }
     }
 
     /// `compact` (landscape): no LED, the whole key turns green while listening.
@@ -477,6 +625,18 @@ struct ContentView: View {
         }
         .buttonStyle(KeyStyle(bg: Theme.ink, fg: Theme.cap, lip: .black))
         .disabled(!tello.connected)
+    }
+}
+
+fileprivate extension View {
+    /// Status chips, altitude ladder and the command caption, drawn over the picture.
+    func hudOverlays(_ c: ContentView) -> some View {
+        self
+            .overlay(alignment: .topLeading) { c.hud.padding(8) }
+            .overlay(alignment: .leading) { c.ladder }
+            .overlay(alignment: .bottom) { c.caption.padding(8) }
+            .overlay(alignment: .trailing) { c.captureKeys }
+            .overlay { if c.flash { Color.white.opacity(0.75).allowsHitTesting(false) } }
     }
 }
 
@@ -756,6 +916,7 @@ struct Joystick: View {
     let leftIcon: String
     let rightIcon: String
     var size: CGFloat = 136
+    var showTitle = true
     var enabled = true
     var lockAxis = false
     let onChange: (CGFloat, CGFloat) -> Void
@@ -783,7 +944,7 @@ struct Joystick: View {
             .overlay(alignment: .leading) { glyph(leftIcon).padding(.leading, 9) }
             .overlay(alignment: .trailing) { glyph(rightIcon).padding(.trailing, 9) }
             .overlay { TouchPad(onChange: moved, onEnd: released) }
-            Text(title.uppercased()).dataFont(10, .bold).foregroundStyle(Theme.ink2)
+            if showTitle { Text(title.uppercased()).dataFont(10, .bold).foregroundStyle(Theme.ink2) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title) joystick")

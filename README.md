@@ -6,7 +6,9 @@ Native iPhone app to fly a DJI/Ryze Tello with joysticks, offline voice commands
 
 - **Joysticks:** two on-screen sticks like the official app. The left stick is altitude and turn, the right is forward/back and sideways. A finger that slides off the pad keeps controlling.
 - **Voice:** on-device speech recognition, so it works on the Tello's Wi-Fi with no internet. English and French.
-- **Live video:** H.264 from the drone. Turn the phone sideways for a full-screen view with the sticks over the picture.
+- **Live video:** H.264 from the drone. Turn the phone sideways for a console-style layout.
+- **Photo and video:** a shutter key and a record key on the picture (or say "take a photo", "start recording", "stop recording"). Photos are decoded from the live stream; video is the drone's H.264 saved as MP4 without re-encoding. Both go to your Photos library.
+- **Full-screen video:** in landscape, a toggle puts the picture behind the controls.
 - **Pocket Pilot UI:** a handheld-controller look with rubber thumbsticks, physical keys, a speed fader, a flight timer, an altitude ladder, and Liftoff / Landed pop-ups. Design mockups are in `design/`.
 - **Safety:** Emergency cuts the motors on touch. An experimental soft emergency tries to restart the blades just above the floor.
 - **Logs:** every command and reply is logged, with a share button for the log file.
@@ -21,8 +23,10 @@ Native iPhone app to fly a DJI/Ryze Tello with joysticks, offline voice commands
 | Forward / back | forward / back | avance / recule |
 | Stop (hover) | stop, hover, halt | arrête |
 | Emergency | emergency, kill | urgence |
+| Turn | turn around (180°), turn around yourself (360°), turn left, rotate 90 degrees, one eighty, u-turn | demi-tour, tourne sur toi-même, tourne à gauche, quart de tour |
+| Move a distance | forward two meters, up half a meter, left 50 centimeters | avance de un mètre, monte de cinquante centimètres |
 
-Voice moves are short 0.7 s bursts. A held stick overrides voice on the same axis.
+Plain moves are short 0.7 s bursts; with a distance or an angle they use the drone's own `forward N` / `cw N` commands. Numbers can be spoken as digits or words. After a move or turn word the app waits half a second for the amount. A held stick overrides voice on the same axis.
 
 ## Build
 

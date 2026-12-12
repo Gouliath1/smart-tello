@@ -282,6 +282,28 @@ final class TelloClient: ObservableObject {
                 pulse(d)
                 finish(id, .ok)
             }
+        case .photo, .record:
+            finish(id, .ok)  // handled by the screen (needs the video), nothing for the drone
+        case .turn, .go:
+            if heard != nil && sticksActive {
+                FileLog.shared.log("move", "ignored voice \(intent.label): stick in use")
+                finish(id, .failed("ignored, stick in use"))
+                return
+            }
+            dropVoiceMoves()
+            hover()  // settle first: the drone ignores or aborts these if rc packets keep arriving
+            let cmd = intent.sdk(step: 0)
+            Task {
+                let reply = await request(cmd, timeout: 20)
+                if reply == "ok" {
+                    finish(id, .ok)
+                    addLog("\(cmd): ok", .sent)
+                } else {
+                    let why = reply == "timeout" ? "no answer from the drone" : "drone said “\(reply)”"
+                    finish(id, .failed(why))
+                    addLog("\(cmd): \(why)", .error)
+                }
+            }
         case .takeoff, .land:
             if case .takeoff = intent { dropVoiceMoves() } else { releaseAll() }  // takeoff keeps held sticks
             let cmd = intent.sdk(step: 0)

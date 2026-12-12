@@ -12,6 +12,7 @@
 		398C18B39FA552D13C1BDAD1 /* VoiceParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8590FD059173851A593CD37 /* VoiceParserTests.swift */; };
 		3B1E964A76C6EBCB370D19D6 /* TelloVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E324A4DC54364C324B9BA2 /* TelloVideo.swift */; };
 		507413786DDC8E44C897277E /* VoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD608CCF28493131BBF07BB /* VoiceParser.swift */; };
+		A85CDF23198AA35D81DE4A1A /* MediaSaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DBE92AB3D03FD84B4C64AE2 /* MediaSaver.swift */; };
 		A9C55A206A9F571F59527D18 /* TelloClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABFDCDF012D3A49B8015976 /* TelloClient.swift */; };
 		C8EBAFE8005C072997087D6A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CE62BBA61C67AC4DFD90521A /* Assets.xcassets */; };
 		E1FB290CD4C40B44A95B5CDF /* SmartTelloApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95C8215BE8D92C01BD67A789 /* SmartTelloApp.swift */; };
@@ -30,6 +31,7 @@
 
 /* Begin PBXFileReference section */
 		20339DC916FBAB8A94EBCDEE /* SmartTello.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SmartTello.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2DBE92AB3D03FD84B4C64AE2 /* MediaSaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSaver.swift; sourceTree = "<group>"; };
 		676ADB9804E296D7A5217DB0 /* SpeechListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechListener.swift; sourceTree = "<group>"; };
 		80D51795F919B7526CC783DD /* SmartTelloTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SmartTelloTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		95C8215BE8D92C01BD67A789 /* SmartTelloApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartTelloApp.swift; sourceTree = "<group>"; };
@@ -59,6 +61,7 @@
 				A87A03724E4D33A84C7CF0BD /* ContentView.swift */,
 				FBDFF9FBDBD83BDBE8280A0B /* FileLog.swift */,
 				EB7B8C306CEDC71D862D42D6 /* Info.plist */,
+				2DBE92AB3D03FD84B4C64AE2 /* MediaSaver.swift */,
 				95C8215BE8D92C01BD67A789 /* SmartTelloApp.swift */,
 				676ADB9804E296D7A5217DB0 /* SpeechListener.swift */,
 				DABFDCDF012D3A49B8015976 /* TelloClient.swift */,
@@ -190,6 +193,7 @@
 			files = (
 				3144B388F238E8B0C32F8C27 /* ContentView.swift in Sources */,
 				F31B37E4C82752BEF6D99D3D /* FileLog.swift in Sources */,
+				A85CDF23198AA35D81DE4A1A /* MediaSaver.swift in Sources */,
 				E1FB290CD4C40B44A95B5CDF /* SmartTelloApp.swift in Sources */,
 				11BEDF55BD779386EB775348 /* SpeechListener.swift in Sources */,
 				A9C55A206A9F571F59527D18 /* TelloClient.swift in Sources */,

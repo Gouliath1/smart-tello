@@ -18,6 +18,8 @@ final class SpeechListener: ObservableObject {
     private var currentRequest: SFSpeechAudioBufferRecognitionRequest?
     private var lastLogged = ""
     private var taskStartedAt = Date()
+    private var pendingFire: DispatchWorkItem?
+    private let settleDelay: TimeInterval = 0.55  // wait for "…two meters" / "…180 degrees" after a move or turn word
 
     // MARK: Start / stop
 
@@ -107,6 +109,7 @@ final class SpeechListener: ObservableObject {
         guard listening, let recognizer else { return }
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
+        req.contextualStrings = VoiceParser.contextualStrings(locale: locale)
         if recognizer.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
         setRequest(req)
         lastLogged = ""
@@ -132,9 +135,19 @@ final class SpeechListener: ObservableObject {
                 FileLog.shared.log("speech", "\(result.isFinal ? "final" : "partial") \"\(text)\" (+\(ms) ms into task)")
             }
             if let intent = VoiceParser.parse(text) {
-                FileLog.shared.log("speech", "matched \(intent.label) from \"\(text)\"")
-                onIntent?(intent, text)
-                restart(after: 0, reason: "command")
+                pendingFire?.cancel()
+                if intent.takesAmount && !result.isFinal {
+                    // Moves and turns may still get an amount; fire once the transcript has settled.
+                    let w = DispatchWorkItem { [weak self] in
+                        guard let self, self.listening else { return }
+                        self.lock.lock(); let current = self.currentRequest === req; self.lock.unlock()
+                        if current { self.fire(intent, text) }
+                    }
+                    pendingFire = w
+                    DispatchQueue.main.asyncAfter(deadline: .now() + settleDelay, execute: w)
+                } else {
+                    fire(intent, text)
+                }
                 return
             }
             if result.isFinal { restart(after: 0, reason: "final result"); return }
@@ -146,7 +159,17 @@ final class SpeechListener: ObservableObject {
         }
     }
 
+    private func fire(_ intent: Intent, _ text: String) {
+        pendingFire?.cancel()
+        pendingFire = nil
+        FileLog.shared.log("speech", "matched \(intent.label) from \"\(text)\"")
+        onIntent?(intent, text)
+        restart(after: 0, reason: "command")
+    }
+
     private func restart(after delay: TimeInterval, reason: String) {
+        pendingFire?.cancel()
+        pendingFire = nil
         FileLog.shared.log("speech", "restart (\(reason)), delay \(delay)s")
         task?.cancel()
         task = nil

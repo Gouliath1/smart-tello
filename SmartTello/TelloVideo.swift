@@ -1,7 +1,9 @@
 import AVFoundation
+import CoreImage
 import CoreMedia
 import Network
 import SwiftUI
+import VideoToolbox
 
 /// UIView backed by an AVSampleBufferDisplayLayer, which decodes and shows H.264 sample buffers.
 final class VideoView: UIView {
@@ -27,6 +29,8 @@ struct VideoSurface: UIViewRepresentable {
 /// and feeds them to the display layer.
 final class TelloVideo: ObservableObject {
     @Published private(set) var hasVideo = false
+    @Published private(set) var recording = false
+    @Published private(set) var recordStart: Date?
 
     let view = VideoView()
     private let renderer: AVSampleBufferVideoRenderer
@@ -45,6 +49,18 @@ final class TelloVideo: ObservableObject {
     private var frames = 0
     private var dropped = 0
     private var totalPackets = 0
+
+    // Snapshots: a hardware decoder runs alongside the display layer and keeps the newest frame.
+    private var vtSession: VTDecompressionSession?
+    private var vtFormat: CMVideoFormatDescription?
+    private var latest: CVPixelBuffer?
+    private let latestLock = NSLock()
+    private let ciContext = CIContext()
+
+    // Recording: the H.264 samples go to an MP4 as they are, with no re-encoding. Starts at the next keyframe.
+    private var wantRecording = false
+    private var writer: AVAssetWriter?
+    private var writerInput: AVAssetWriterInput?
 
     init() {
         renderer = view.displayLayer.sampleBufferRenderer
@@ -164,9 +180,9 @@ final class TelloVideo: ObservableObject {
         case 5:
             if format == nil { makeFormat() }
             seenIDR = true
-            enqueue(nal)
+            enqueue(nal, key: true)
         case 1:
-            if seenIDR { enqueue(nal) }
+            if seenIDR { enqueue(nal, key: false) }
         default:
             break
         }
@@ -194,15 +210,8 @@ final class TelloVideo: ObservableObject {
         FileLog.shared.log("video", "format \(d.width)x\(d.height)")
     }
 
-    private func enqueue(_ nal: [UInt8]) {
+    private func enqueue(_ nal: [UInt8], key: Bool) {
         guard let format else { return }
-        if renderer.status == .failed {
-            FileLog.shared.log("video", "renderer failed: \(String(describing: renderer.error)); flushing")
-            renderer.flush()
-            seenIDR = false
-            return
-        }
-        guard renderer.isReadyForMoreMediaData else { dropped += 1; return }
 
         let n = UInt32(nal.count)
         var avcc: [UInt8] = [UInt8(n >> 24), UInt8((n >> 16) & 0xFF), UInt8((n >> 8) & 0xFF), UInt8(n & 0xFF)]
@@ -239,8 +248,124 @@ final class TelloVideo: ObservableObject {
             CFDictionarySetValue(dict,
                                  Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(),
                                  Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
+            if !key {  // tells the MP4 writer this frame depends on earlier ones
+                CFDictionarySetValue(dict,
+                                     Unmanaged.passUnretained(kCMSampleAttachmentKey_NotSync).toOpaque(),
+                                     Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
+            }
         }
+        decode(sample, format)
+        if wantRecording || writer != nil { record(sample, key: key) }
+
+        if renderer.status == .failed {
+            FileLog.shared.log("video", "renderer failed: \(String(describing: renderer.error)); flushing")
+            renderer.flush()
+            seenIDR = false
+            return
+        }
+        guard renderer.isReadyForMoreMediaData else { dropped += 1; return }
         renderer.enqueue(sample)
         frames += 1
+    }
+
+    // MARK: Snapshot
+
+    private func decode(_ sample: CMSampleBuffer, _ format: CMVideoFormatDescription) {
+        if vtSession == nil || vtFormat.map({ !CMFormatDescriptionEqual($0, otherFormatDescription: format) }) ?? true {
+            if let old = vtSession { VTDecompressionSessionInvalidate(old) }
+            var session: VTDecompressionSession?
+            let attrs: [CFString: Any] = [kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA]
+            let st = VTDecompressionSessionCreate(allocator: kCFAllocatorDefault, formatDescription: format,
+                                                  decoderSpecification: nil, imageBufferAttributes: attrs as CFDictionary,
+                                                  outputCallback: nil, decompressionSessionOut: &session)
+            guard st == noErr else { FileLog.shared.log("video", "snapshot decoder failed: \(st)"); vtSession = nil; return }
+            vtSession = session
+            vtFormat = format
+        }
+        guard let vtSession else { return }
+        VTDecompressionSessionDecodeFrame(vtSession, sampleBuffer: sample, flags: [], infoFlagsOut: nil) { [weak self] status, _, image, _, _ in
+            guard status == noErr, let image, let self else { return }
+            self.latestLock.lock(); self.latest = image; self.latestLock.unlock()
+        }
+    }
+
+    /// The newest decoded frame as an image, or nil when there is no video yet.
+    func snapshot(_ done: @escaping (UIImage?) -> Void) {
+        queue.async {
+            self.latestLock.lock(); let buffer = self.latest; self.latestLock.unlock()
+            var image: UIImage?
+            if let buffer {
+                let ci = CIImage(cvPixelBuffer: buffer)
+                if let cg = self.ciContext.createCGImage(ci, from: ci.extent) { image = UIImage(cgImage: cg) }
+            }
+            DispatchQueue.main.async { done(image) }
+        }
+    }
+
+    // MARK: Recording
+
+    func startRecording() {
+        queue.async {
+            guard !self.wantRecording, self.writer == nil else { return }
+            self.wantRecording = true
+            FileLog.shared.log("video", "recording requested (starts at next keyframe)")
+        }
+    }
+
+    /// Finishes the file and hands back its URL (nil if nothing was recorded).
+    func stopRecording(_ done: @escaping (URL?) -> Void) {
+        queue.async {
+            self.wantRecording = false
+            guard let writer = self.writer, let input = self.writerInput else {
+                DispatchQueue.main.async { self.recording = false; self.recordStart = nil; done(nil) }
+                return
+            }
+            self.writer = nil
+            self.writerInput = nil
+            input.markAsFinished()
+            writer.finishWriting {
+                let ok = writer.status == .completed
+                FileLog.shared.log("video", "recording finished ok=\(ok) \(writer.error.map { "\($0)" } ?? "")")
+                DispatchQueue.main.async {
+                    self.recording = false
+                    self.recordStart = nil
+                    done(ok ? writer.outputURL : nil)
+                }
+            }
+        }
+    }
+
+    private func record(_ sample: CMSampleBuffer, key: Bool) {
+        if writer == nil {
+            guard wantRecording, key, let format else { return }  // wait for a keyframe
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("tello-\(Int(Date().timeIntervalSince1970)).mp4")
+            try? FileManager.default.removeItem(at: url)
+            do {
+                let w = try AVAssetWriter(outputURL: url, fileType: .mp4)
+                let input = AVAssetWriterInput(mediaType: .video, outputSettings: nil, sourceFormatHint: format)
+                input.expectsMediaDataInRealTime = true
+                guard w.canAdd(input) else { wantRecording = false; return }
+                w.add(input)
+                guard w.startWriting() else { wantRecording = false; return }
+                w.startSession(atSourceTime: CMSampleBufferGetPresentationTimeStamp(sample))
+                writer = w
+                writerInput = input
+                wantRecording = false
+                FileLog.shared.log("video", "recording to \(url.lastPathComponent)")
+                DispatchQueue.main.async { self.recording = true; self.recordStart = Date() }
+            } catch {
+                FileLog.shared.log("video", "recording failed to start: \(error)")
+                wantRecording = false
+                return
+            }
+        }
+        guard let writer, let input = writerInput else { return }
+        if writer.status == .failed {
+            FileLog.shared.log("video", "writer failed: \(String(describing: writer.error))")
+            self.writer = nil; writerInput = nil
+            DispatchQueue.main.async { self.recording = false; self.recordStart = nil }
+            return
+        }
+        if input.isReadyForMoreMediaData { input.append(sample) }
     }
 }

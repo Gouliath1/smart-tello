@@ -24,6 +24,7 @@ targets:
         NSMicrophoneUsageDescription: Listens for voice commands to fly the drone.
         NSSpeechRecognitionUsageDescription: Turns your spoken commands into drone commands.
         NSLocalNetworkUsageDescription: Sends flight commands to the Tello drone on its Wi-Fi network.
+        NSPhotoLibraryAddUsageDescription: Saves photos and videos from the drone's camera to your library.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gouliath.SmartTello
