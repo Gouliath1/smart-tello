@@ -617,14 +617,16 @@ struct ContentView: View {
 
     private var stopKey: some View {
         Button {
-            FileLog.shared.log("ui", "tap Stop")
+            FileLog.shared.log("ui", "tap Hold")
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             tello.perform(.stop)
         } label: {
-            Label("Stop", systemImage: "stop.fill").font(.headline)
+            Label("Hold", systemImage: "pause.fill").font(.headline)
         }
         .buttonStyle(KeyStyle(bg: Theme.ink, fg: Theme.cap, lip: .black))
         .disabled(!tello.connected)
+        .accessibilityLabel("Hold in place")
+        .accessibilityHint("The drone stops moving and hovers.")
     }
 }
 

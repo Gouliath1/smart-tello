@@ -30,7 +30,7 @@ enum Intent: Equatable {
         switch self {
         case .takeoff: return "take off"
         case .land: return "land"
-        case .stop: return "stop"
+        case .stop: return "hold"
         case .emergency: return "emergency"
         case .move(let d): return d.rawValue
         case .go(let d, let cm): return "\(d.rawValue) \(cm) cm"
@@ -63,7 +63,7 @@ enum VoiceParser {
 
     private static let flightRules: [(Intent, NSRegularExpression)] = [
         (.emergency, rx("\\b(?:emergency|kill|urgence)\\b")),
-        (.stop, rx("\\b(?:stop|hover|halt|freeze|pause|arr[eê]te\\w*|stoppe\\w*)\\b")),
+        (.stop, rx("\\b(?:stop|hold|hover|halt|freeze|pause|immobile|arr[eê]te\\w*|stoppe\\w*)\\b")),
         (.land, rx("\\b(?:land(?:ing)?|atterr\\w*)\\b")),
         (.takeoff, rx("\\b(?:take ?off|launch|d[ée]coll\\w*)\\b")),
     ]

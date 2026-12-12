@@ -49,6 +49,13 @@ final class TelloVideo: ObservableObject {
     private var frames = 0
     private var dropped = 0
     private var totalPackets = 0
+    // Diagnostics, logged every 2 s: where do frames go missing?
+    private var nalsIn = 0          // video slices seen in the stream
+    private var skippedWaiting = 0  // slices ignored while waiting for a keyframe
+    private var skippedNoFormat = 0
+    private var sampleFailed = 0
+    private var maxGapMs = 0        // longest wait between two slices
+    private var lastSliceAt: Date?
 
     // Snapshots: a hardware decoder runs alongside the display layer and keeps the newest frame.
     private var vtSession: VTDecompressionSession?
@@ -106,10 +113,11 @@ final class TelloVideo: ObservableObject {
             guard let self else { return }
             let fps = self.frames / 2
             if self.packets > 0 || self.totalPackets > 0 {
-                FileLog.shared.log("video", "fps=\(fps) packets=\(self.packets) dropped=\(self.dropped)")
+                FileLog.shared.log("video", "fps=\(fps) packets=\(self.packets) dropped=\(self.dropped) slices=\(self.nalsIn) waitingKeyframe=\(self.skippedWaiting) noFormat=\(self.skippedNoFormat) badSample=\(self.sampleFailed) maxGap=\(self.maxGapMs)ms")
             }
             DispatchQueue.main.async { self.hasVideo = fps > 0 }
             self.packets = 0; self.frames = 0; self.dropped = 0
+            self.nalsIn = 0; self.skippedWaiting = 0; self.skippedNoFormat = 0; self.sampleFailed = 0; self.maxGapMs = 0
         }
         timer.resume()
         statsTimer = timer
@@ -173,7 +181,14 @@ final class TelloVideo: ObservableObject {
 
     private func handle(_ nal: [UInt8]) {
         guard let first = nal.first else { return }
-        switch first & 0x1F {
+        let type = first & 0x1F
+        if type == 1 || type == 5 {
+            nalsIn += 1
+            let now = Date()
+            if let last = lastSliceAt { maxGapMs = max(maxGapMs, Int(now.timeIntervalSince(last) * 1000)) }
+            lastSliceAt = now
+        }
+        switch type {
         case 7:
             if sps != nal { sps = nal; format = nil }
         case 8:
@@ -183,7 +198,7 @@ final class TelloVideo: ObservableObject {
             seenIDR = true
             enqueue(nal, key: true)
         case 1:
-            if seenIDR { enqueue(nal, key: false) }
+            if seenIDR { enqueue(nal, key: false) } else { skippedWaiting += 1 }
         default:
             break
         }
@@ -212,7 +227,7 @@ final class TelloVideo: ObservableObject {
     }
 
     private func enqueue(_ nal: [UInt8], key: Bool) {
-        guard let format else { return }
+        guard let format else { skippedNoFormat += 1; return }
 
         let n = UInt32(nal.count)
         var avcc: [UInt8] = [UInt8(n >> 24), UInt8((n >> 16) & 0xFF), UInt8((n >> 8) & 0xFF), UInt8(n & 0xFF)]
@@ -241,7 +256,7 @@ final class TelloVideo: ObservableObject {
             allocator: kCFAllocatorDefault, dataBuffer: block, formatDescription: format,
             sampleCount: 1, sampleTimingEntryCount: 1, sampleTimingArray: &timing,
             sampleSizeEntryCount: 1, sampleSizeArray: &size, sampleBufferOut: &sample)
-        guard st == noErr, let sample else { return }
+        guard st == noErr, let sample else { sampleFailed += 1; return }
 
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true),
            CFArrayGetCount(attachments) > 0 {

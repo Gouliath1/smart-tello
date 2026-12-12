@@ -22,7 +22,7 @@ Native iPhone app to fly a DJI/Ryze Tello with joysticks, offline voice commands
 | Up / down | up, rise / down, lower | monte / descends |
 | Left / right | left / right | gauche / droite |
 | Forward / back | forward / back | avance / recule |
-| Stop (hover) | stop, hover, halt | arrête |
+| Hold in place (hover) | stop, hold, hover, halt | arrête, immobile |
 | Emergency | emergency, kill | urgence |
 | Turn | turn around (180°), turn around yourself (360°), turn left, rotate 90 degrees, one eighty, u-turn | demi-tour, tourne sur toi-même, tourne à gauche, quart de tour |
 | Move a distance | forward two meters, up half a meter, left 50 centimeters | avance de un mètre, monte de cinquante centimètres |
@@ -53,7 +53,7 @@ Tests (voice parser): `.claude/verify.sh` runs XcodeGen and the unit tests on a 
 
 ## Notes
 
-- The standard Tello has no `stop` command; Stop sends zero speeds so it hovers.
+- The standard Tello has no `stop` command; Hold (the Stop word still works by voice) sends zero speeds so it hovers.
 - The drone refuses takeoff when the battery is low or it is too hot. The app shows the reason.
 - The drone replies to one source port, so the app always uses local UDP port 9000.
 
